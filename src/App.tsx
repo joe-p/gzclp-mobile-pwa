@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { BarPanel } from './components/BarPanel'
 import { BottomNav } from './components/BottomNav'
 import type { Tab } from './components/BottomNav'
 import { HistoryScreen } from './components/HistoryScreen'
@@ -76,6 +77,8 @@ function Shell() {
   return (
     <div className="app">
       <TopBar />
+
+      {tab === 'workout' && data.activeSession && <BarPanel />}
 
       <main className="app-main">
         {tab === 'workout' &&

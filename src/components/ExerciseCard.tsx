@@ -1,4 +1,3 @@
-import { computePlateLoadSequence, isBarbellLift } from '../domain/plates'
 import { describeOutcome, applyProgression, exerciseSucceeded } from '../domain/progression'
 import { resolveLift, schemeLabel, stageSpec } from '../domain/program'
 import { isSetLocked } from '../domain/session'
@@ -6,7 +5,6 @@ import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
 import { ChevronIcon } from './icons'
-import { PlateBreakdown } from './PlateBreakdown'
 import { SetRow } from './SetRow'
 import { WarmupRow } from './WarmupRow'
 
@@ -47,37 +45,6 @@ export function ExerciseCard({
       )
     : null
   const preview = outcome ? describeOutcome(outcome) : null
-  // Solve the whole ramp in order so each warmup only adds plates to the bar
-  // the previous one loaded. Work sets reset to a bare bar, since the bar is
-  // stripped between the warmup ramp and the first work set.
-  const workIndex = exercise.warmups.length
-  const plateLoads = isBarbellLift(lift)
-    ? computePlateLoadSequence(
-        [...exercise.warmups.map((warmup) => warmup.weight), exercise.weight],
-        data.settings.plates,
-        { resetAt: workIndex },
-      )
-    : null
-  // The bar panel follows whatever comes next: the first unchecked warmup
-  // until work sets begin, then the first set still waiting on a result.
-  // Warmups are optional, so logging a set moves the panel on even if some
-  // warmups were skipped.
-  const nextWarmupIndex =
-    firstOpen === 0 ? exercise.warmups.findIndex((warmup) => !warmup.completed) : -1
-  const nextIsWarmup = nextWarmupIndex !== -1
-  const nextWeight = nextIsWarmup
-    ? exercise.warmups[nextWarmupIndex].weight
-    : exercise.weight
-  const nextName = nextIsWarmup
-    ? `Warmup ${nextWarmupIndex + 1}`
-    : firstOpen === -1
-      ? 'Work sets'
-      : `Set ${firstOpen + 1}`
-  // Reuse the plates left on the bar by the step before the next one. Work
-  // sets assume a stripped bar, so nothing carries over from the last warmup.
-  const previousIndex = nextIsWarmup ? nextWarmupIndex - 1 : -1
-  const previousPlates =
-    plateLoads && previousIndex >= 0 ? plateLoads[previousIndex].perSide : []
 
   return (
     <section
@@ -119,13 +86,6 @@ export function ExerciseCard({
 
       {expanded && (
         <div className="exercise-body">
-          <PlateBreakdown
-            liftId={exercise.liftId}
-            weight={nextWeight}
-            loaded={previousPlates}
-            nextLabel={`${nextName} · ${formatWeight(nextWeight)} lb`}
-          />
-
           <ul className="set-list">
             {exercise.warmups.map((warmup, index) => (
               <WarmupRow

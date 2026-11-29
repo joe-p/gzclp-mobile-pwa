@@ -8,8 +8,12 @@ interface PlateBreakdownProps {
   weight: number
   /** Plates already on one side (the previous step's stack), reused where possible. */
   loaded?: readonly number[]
-  /** Which warmup or set this load is for, e.g. "Warmup 2 · 105 lb". */
-  nextLabel?: string
+  /** The lift being loaded, e.g. "Deadlift". */
+  liftName?: string
+  /** Rep target for the next set, e.g. "3 reps" or "3+ reps". */
+  repsLabel?: string
+  /** Which set is next, e.g. "Set 2/5" or "Warmup 2/4". */
+  setLabel?: string
 }
 
 function plateClass(size: number): string {
@@ -17,13 +21,30 @@ function plateClass(size: number): string {
 }
 
 /** Shows exactly which plates to slide on each side for the working weight. */
-export function PlateBreakdown({ liftId, weight, loaded, nextLabel }: PlateBreakdownProps) {
+export function PlateBreakdown({
+  liftId,
+  weight,
+  loaded,
+  liftName,
+  repsLabel,
+  setLabel,
+}: PlateBreakdownProps) {
   const { data } = useApp()
+
+  // What you're about to lift, e.g. "Deadlift · 3 reps · Set 2/5".
+  const context = (liftName || repsLabel || setLabel) && (
+    <p className="plate-load-context">
+      {liftName && <span className="plate-load-lift">{liftName}</span>}
+      {repsLabel && <span className="plate-load-reps">{repsLabel}</span>}
+      {setLabel && <span className="plate-load-set">{setLabel}</span>}
+    </p>
+  )
 
   if (!isBarbellLift(data.lifts[liftId])) {
     return (
       <div className="plate-load plate-load-machine">
         <span className="plate-load-title">No bar</span>
+        {context}
         <p className="plate-load-detail">Set the weight directly — no plate math for this accessory.</p>
       </div>
     )
@@ -34,14 +55,13 @@ export function PlateBreakdown({ liftId, weight, loaded, nextLabel }: PlateBreak
   return (
     <div className={`plate-load ${load.exact ? '' : 'is-short'}`}>
       <div className="plate-load-head">
-        <span className="plate-load-labels">
-          <span className="plate-load-title">On the bar</span>
-          {nextLabel && <span className="plate-load-next">{nextLabel}</span>}
-        </span>
+        <span className="plate-load-title">On the bar</span>
         <span className="plate-load-total">
           {formatWeight(load.loadedWeight)} <small>lb</small>
         </span>
       </div>
+
+      {context}
 
       {load.belowBar ? (
         <p className="plate-load-detail">

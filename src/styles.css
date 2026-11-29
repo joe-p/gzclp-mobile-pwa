@@ -237,6 +237,17 @@ button {
   padding: 4px 16px 26px;
 }
 
+/* The pinned "On the bar" card sits between the top bar and the scrolling
+   workout, so it stays visible while you scroll through sets. */
+.bar-panel {
+  flex: none;
+  padding: 2px 16px 10px;
+}
+
+.bar-panel .plate-load {
+  margin-bottom: 0;
+}
+
 .dock {
   flex: none;
   border-top: 1px solid var(--line);
@@ -2302,14 +2313,6 @@ button {
   gap: 10px;
 }
 
-.plate-load-labels {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
 .plate-load-title {
   font-size: 0.64rem;
   letter-spacing: 0.12em;
@@ -2318,12 +2321,34 @@ button {
   font-weight: 800;
 }
 
-.plate-load-next {
+/* What's next: the lift, its rep target, and which set it is. */
+.plate-load-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 6px 0 0;
+}
+
+.plate-load-lift {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.plate-load-reps {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.plate-load-set {
   padding: 2px 7px;
   border-radius: 7px;
   background: rgba(201, 247, 92, 0.1);
   color: var(--accent);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
