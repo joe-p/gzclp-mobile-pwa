@@ -69,15 +69,6 @@ export function StartSessionCard() {
           Start {day.label} workout
         </button>
       </section>
-
-      <section className="card subtle">
-        <h2 className="card-title">How it works</h2>
-        <p className="muted small">
-          Hit every rep and the app adds 5 lb to upper-body lifts and 10 lb to lower-body lifts next
-          time. Miss a set and you drop to the next rep scheme at the same weight. Fail the final
-          scheme and it resets you to 90%.
-        </p>
-      </section>
     </div>
   )
 }
