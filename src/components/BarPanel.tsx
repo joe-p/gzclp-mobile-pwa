@@ -15,9 +15,8 @@ interface BarPanelProps {
 
 /**
  * The "On the bar" card, pinned above the scrolling workout so the plate math
- * for the lift you're working stays visible. It follows the expanded lift, or
- * the next unfinished lift when every lift is collapsed, and logs that set
- * without making you scroll down to its row.
+ * for the lift you're working stays visible. It follows the next set in session
+ * order and logs it without making you scroll down to its row.
  */
 export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
   const { data, dispatch } = useApp()
@@ -25,7 +24,8 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
   if (!session) return null
 
   const openSet = nextOpenSet(session)
-  const index = session.exerciseIndex >= 0 ? session.exerciseIndex : (openSet?.exerciseIndex ?? -1)
+  if (!openSet) return null
+  const index = openSet.exerciseIndex
   const exercise = session.exercises[index]
   if (!exercise) return null
 

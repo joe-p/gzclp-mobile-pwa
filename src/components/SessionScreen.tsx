@@ -43,11 +43,7 @@ export function SessionScreen({ onSetLogged, resting }: SessionScreenProps) {
         <ExerciseCard
           key={`${exercise.liftId}:${exercise.tier}`}
           exercise={exercise}
-          expanded={session.exerciseIndex === index}
           lockedSetIndex={next?.exerciseIndex === index ? next.setIndex : null}
-          onToggle={() =>
-            dispatch({ type: 'showExercise', index: session.exerciseIndex === index ? -1 : index })
-          }
           onMarkSet={(setIndex, success) => {
             dispatch({ type: 'recordSet', exerciseIndex: index, setIndex, success })
             if (success !== null) onSetLogged(exercise.tier)

@@ -918,13 +918,6 @@ button {
     border-color 0.15s ease;
 }
 
-.exercise.is-open {
-  background: var(--surface-2);
-  border-color: var(--line-strong);
-  border-left-color: var(--tier);
-  box-shadow: var(--shadow);
-}
-
 .tier-border-t1 {
   --tier: var(--t1);
 }
@@ -940,16 +933,11 @@ button {
 .exercise-head {
   width: 100%;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   min-height: 66px;
   padding: 14px;
-  background: none;
-  border: 0;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
 .exercise-head .tier-dot {
