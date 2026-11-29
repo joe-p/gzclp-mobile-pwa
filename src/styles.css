@@ -933,18 +933,46 @@ button {
 .exercise-head {
   width: 100%;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  min-height: 66px;
-  padding: 14px;
+  min-height: 60px;
+  padding: 10px 14px;
 }
 
 .exercise-head .tier-dot {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  font-size: 0.64rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 0.62rem;
+}
+
+.exercise-edit-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.exercise-edit-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.exercise-edit-icon:hover,
+.exercise-edit-icon:active {
+  color: var(--accent);
+  border-color: rgba(201, 247, 92, 0.32);
+  background: rgba(201, 247, 92, 0.08);
 }
 
 .exercise-title {
@@ -1007,36 +1035,31 @@ button {
 }
 
 .exercise-body {
-  padding: 0 14px 14px;
+  padding: 0 14px 12px;
 }
 
-/* Compact read-only log. Editing happens in the sheet opened from the footer. */
+/* Compact read-only log. Editing happens in the sheet opened from the header. */
 .exercise-body-view {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 2px;
+  gap: 7px;
 }
 
 .exercise-progress {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.015);
+  gap: 5px;
 }
 
 .progress-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px 8px;
+  gap: 4px 7px;
 }
 
 .progress-label {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1044,7 +1067,7 @@ button {
 }
 
 .progress-count {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
@@ -1053,7 +1076,7 @@ button {
 .progress-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -1061,21 +1084,21 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 2px 7px;
+  gap: 2px;
+  padding: 1px 6px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--surface-3);
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .progress-chip svg {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
 }
 
 .progress-chip.is-ok {
@@ -1095,54 +1118,13 @@ button {
 }
 
 .set-pill {
-  min-width: 30px;
+  min-width: 28px;
 }
 
 .set-pill-reps {
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
   opacity: 0.75;
-}
-
-.exercise-view-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 2px;
-}
-
-.view-only {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.exercise-edit-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid rgba(201, 247, 92, 0.32);
-  border-radius: 999px;
-  background: rgba(201, 247, 92, 0.08);
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.06s ease, background 0.15s ease;
-}
-
-.exercise-edit-link svg {
-  width: 14px;
-  height: 14px;
-}
-
-.exercise-edit-link:active {
-  transform: scale(0.98);
 }
 
 /* ---------- sets ---------- */
@@ -1358,12 +1340,12 @@ button {
 
 .next-preview {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 12px;
-  padding: 10px 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 6px 9px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface-3);
 }
 
@@ -1378,7 +1360,7 @@ button {
 }
 
 .next-label {
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1386,6 +1368,7 @@ button {
 }
 
 .next-value {
+  font-size: 0.82rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1399,7 +1382,7 @@ button {
 }
 
 .next-detail {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   color: var(--muted);
 }
 

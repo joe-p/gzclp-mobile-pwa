@@ -77,6 +77,16 @@ export function ExerciseCard({
         >
           {complete ? (missed ? '✗' : '✓') : `${logged}/${exercise.sets.length}`}
         </span>
+        <button
+          type="button"
+          className="exercise-edit-icon"
+          aria-label={`Edit ${lift.name} log`}
+          aria-haspopup="dialog"
+          title="Edit log"
+          onClick={() => setEditing(true)}
+        >
+          <EditIcon />
+        </button>
       </div>
 
       <div className="exercise-body exercise-body-view">
@@ -137,35 +147,13 @@ export function ExerciseCard({
           </div>
         </div>
 
-        {preview ? (
+        {preview && (
           <div className={`next-preview tone-${preview.tone}`}>
             <span className="next-label">Next time</span>
             <span className="next-value">{preview.title}</span>
             <span className="next-detail">{preview.detail}</span>
           </div>
-        ) : (
-          <div className="next-preview tone-muted">
-            <span className="next-label">{exercise.tier === 'T3' ? 'Accessory' : 'Next time'}</span>
-            <span className="next-detail">
-              {exercise.tier === 'T3'
-                ? 'Weight stays put — add reps on the AMRAP set.'
-                : 'Finish every set to see your next weight.'}
-            </span>
-          </div>
         )}
-
-        <div className="exercise-view-foot">
-          <span className="view-only">View only</span>
-          <button
-            type="button"
-            className="exercise-edit-link"
-            aria-haspopup="dialog"
-            onClick={() => setEditing(true)}
-          >
-            <EditIcon />
-            Edit log
-          </button>
-        </div>
       </div>
 
       {editing &&
