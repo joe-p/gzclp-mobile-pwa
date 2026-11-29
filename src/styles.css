@@ -248,6 +248,43 @@ button {
   margin-bottom: 0;
 }
 
+/* Keep the pinned card's log controls compact so it doesn't eat the viewport. */
+.bar-panel .mark {
+  width: 46px;
+  height: 38px;
+}
+
+.bar-panel .mark svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bar-panel .mark:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.bar-panel .stepper {
+  height: 38px;
+}
+
+.bar-panel .stepper button {
+  width: 36px;
+  height: 36px;
+}
+
+.bar-panel .stepper input {
+  width: 38px;
+  height: 36px;
+  font-size: 0.95rem;
+}
+
+.bar-panel .log-btn {
+  min-height: 38px;
+  flex: none;
+  padding: 0 14px;
+}
+
 .dock {
   flex: none;
   border-top: 1px solid var(--line);
@@ -985,6 +1022,141 @@ button {
   padding: 0 14px 14px;
 }
 
+/* Compact read-only log. Editing happens in the sheet opened from the footer. */
+.exercise-body-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.exercise-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.progress-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.progress-count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.progress-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.progress-chip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.progress-chip.is-ok {
+  color: var(--ok);
+  border-color: rgba(94, 224, 138, 0.3);
+  background: var(--ok-soft);
+}
+
+.progress-chip.is-miss {
+  color: var(--miss);
+  border-color: rgba(255, 128, 128, 0.3);
+  background: var(--miss-soft);
+}
+
+.progress-chip.is-open {
+  color: var(--dim);
+}
+
+.set-pill {
+  min-width: 30px;
+}
+
+.set-pill-reps {
+  font-size: 0.6rem;
+  font-weight: 800;
+  opacity: 0.75;
+}
+
+.exercise-view-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.view-only {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.exercise-edit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(201, 247, 92, 0.32);
+  border-radius: 999px;
+  background: rgba(201, 247, 92, 0.08);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.06s ease, background 0.15s ease;
+}
+
+.exercise-edit-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.exercise-edit-link:active {
+  transform: scale(0.98);
+}
+
 /* ---------- sets ---------- */
 
 .set-list {
@@ -1383,6 +1555,58 @@ button {
 .rest-bar.is-max .rest-label,
 .rest-bar.is-max .rest-max {
   color: var(--miss);
+}
+
+/* ---------- edit log sheet ---------- */
+
+.exercise-edit-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.exercise-edit-head .tier-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 0.64rem;
+}
+
+.exercise-edit-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.exercise-edit-title h2 {
+  margin: 2px 0;
+  font-size: 1.2rem;
+}
+
+.exercise-edit-title p {
+  margin: 0;
+}
+
+.exercise-edit-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.exercise-edit-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.exercise-edit .set-list {
+  margin-bottom: 14px;
 }
 
 /* ---------- summary sheet ---------- */
@@ -2321,14 +2545,32 @@ button {
   font-weight: 800;
 }
 
-/* What's next: the lift, its rep target, and which set it is. */
+/* What's next, plus quick-log controls for that set. */
+.plate-load-next-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .plate-load-context {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  margin: 6px 0 0;
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.plate-load-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
 }
 
 .plate-load-lift {

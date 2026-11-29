@@ -78,7 +78,9 @@ function Shell() {
     <div className="app">
       <TopBar />
 
-      {tab === 'workout' && data.activeSession && <BarPanel />}
+      {tab === 'workout' && data.activeSession && (
+        <BarPanel resting={resting} onSetLogged={startRest} />
+      )}
 
       <main className="app-main">
         {tab === 'workout' &&

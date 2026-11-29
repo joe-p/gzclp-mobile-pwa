@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { computePlateLoad, isBarbellLift } from '../domain/plates'
 import type { LiftId } from '../domain/types'
 import { formatWeight } from '../domain/units'
@@ -14,6 +15,8 @@ interface PlateBreakdownProps {
   repsLabel?: string
   /** Which set is next, e.g. "Set 2/5" or "Warmup 2/4". */
   setLabel?: string
+  /** Quick-log controls for the next set. */
+  actions?: ReactNode
 }
 
 function plateClass(size: number): string {
@@ -28,6 +31,7 @@ export function PlateBreakdown({
   liftName,
   repsLabel,
   setLabel,
+  actions,
 }: PlateBreakdownProps) {
   const { data } = useApp()
 
@@ -39,12 +43,18 @@ export function PlateBreakdown({
       {setLabel && <span className="plate-load-set">{setLabel}</span>}
     </p>
   )
+  const nextRow = (context || actions) && (
+    <div className="plate-load-next-row">
+      {context}
+      {actions && <div className="plate-load-actions">{actions}</div>}
+    </div>
+  )
 
   if (!isBarbellLift(data.lifts[liftId])) {
     return (
       <div className="plate-load plate-load-machine">
         <span className="plate-load-title">No bar</span>
-        {context}
+        {nextRow}
         <p className="plate-load-detail">Set the weight directly — no plate math for this accessory.</p>
       </div>
     )
@@ -61,7 +71,7 @@ export function PlateBreakdown({
         </span>
       </div>
 
-      {context}
+      {nextRow}
 
       {load.belowBar ? (
         <p className="plate-load-detail">

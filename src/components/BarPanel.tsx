@@ -1,16 +1,26 @@
+import { useState } from 'react'
 import { computePlateLoadSequence, isBarbellLift } from '../domain/plates'
 import { resolveLift } from '../domain/program'
-import { nextOpenSet } from '../domain/session'
+import { finishesWarmupRamp, nextOpenSet } from '../domain/session'
+import type { Tier } from '../domain/types'
 import { useApp } from '../store/context'
+import { CheckIcon, XIcon } from './icons'
 import { PlateBreakdown } from './PlateBreakdown'
+
+interface BarPanelProps {
+  /** True while rest is running, which holds back the next set. */
+  resting: boolean
+  onSetLogged: (tier: Tier) => void
+}
 
 /**
  * The "On the bar" card, pinned above the scrolling workout so the plate math
  * for the lift you're working stays visible. It follows the expanded lift, or
- * the next unfinished lift when every lift is collapsed.
+ * the next unfinished lift when every lift is collapsed, and logs that set
+ * without making you scroll down to its row.
  */
-export function BarPanel() {
-  const { data } = useApp()
+export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
+  const { data, dispatch } = useApp()
   const session = data.activeSession
   if (!session) return null
 
@@ -60,6 +70,78 @@ export function BarPanel() {
   const previousPlates =
     plateLoads && previousIndex >= 0 ? plateLoads[previousIndex].perSide : []
 
+  const logWorkSet = (success: boolean) => {
+    dispatch({ type: 'recordSet', exerciseIndex: index, setIndex: nextSetIndex, success })
+    onSetLogged(exercise.tier)
+  }
+
+  const completeWarmup = () => {
+    dispatch({
+      type: 'recordWarmup',
+      exerciseIndex: index,
+      warmupIndex: nextWarmupIndex,
+      completed: true,
+    })
+    // Finishing the ramp starts the rest before the first work set.
+    if (
+      exercise.sets.some((set) => set.success === null) &&
+      finishesWarmupRamp(exercise.warmups, nextWarmupIndex)
+    ) {
+      onSetLogged(exercise.tier)
+    }
+  }
+
+  const logAmrap = (reps: number) => {
+    dispatch({ type: 'recordAmrap', exerciseIndex: index, reps })
+    onSetLogged(exercise.tier)
+  }
+
+  let actions = null
+  if (nextIsWarmup) {
+    actions = (
+      <button
+        type="button"
+        className="mark ok"
+        aria-label={`Mark warmup ${nextWarmupIndex + 1} complete`}
+        onClick={completeWarmup}
+      >
+        <CheckIcon />
+      </button>
+    )
+  } else if (nextSet && firstOpen !== -1) {
+    actions = nextSet.amrap ? (
+      <AmrapLog
+        key={`${exercise.liftId}:${nextSetIndex}`}
+        target={nextSet.target}
+        disabled={resting}
+        onLog={logAmrap}
+      />
+    ) : (
+      <>
+        <button
+          type="button"
+          className="mark ok"
+          aria-label={`Mark set ${nextSetIndex + 1} as a hit`}
+          title={resting ? 'Rest first' : undefined}
+          disabled={resting}
+          onClick={() => logWorkSet(true)}
+        >
+          <CheckIcon />
+        </button>
+        <button
+          type="button"
+          className="mark miss"
+          aria-label={`Mark set ${nextSetIndex + 1} as a miss`}
+          title={resting ? 'Rest first' : undefined}
+          disabled={resting}
+          onClick={() => logWorkSet(false)}
+        >
+          <XIcon />
+        </button>
+      </>
+    )
+  }
+
   return (
     <div className="bar-panel">
       <PlateBreakdown
@@ -69,7 +151,65 @@ export function BarPanel() {
         liftName={lift.name}
         repsLabel={repsLabel}
         setLabel={setLabel}
+        actions={actions}
       />
     </div>
+  )
+}
+
+interface AmrapLogProps {
+  target: number
+  disabled: boolean
+  onLog: (reps: number) => void
+}
+
+/** Compact AMRAP entry for the pinned card: AMRAP needs an actual rep count. */
+function AmrapLog({ target, disabled, onLog }: AmrapLogProps) {
+  const [draft, setDraft] = useState<number | null>(null)
+  const reps = draft ?? target
+
+  const bump = (delta: number) => setDraft(Math.max(0, Math.min(99, reps + delta)))
+
+  return (
+    <>
+      <div className="stepper">
+        <button
+          type="button"
+          onClick={() => bump(-1)}
+          aria-label="Decrease reps"
+          disabled={disabled}
+        >
+          −
+        </button>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={reps}
+          aria-label="AMRAP reps"
+          disabled={disabled}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => {
+            const parsed = Number(event.target.value.replace(/[^0-9]/g, ''))
+            setDraft(Number.isFinite(parsed) ? Math.min(99, parsed) : 0)
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => bump(1)}
+          aria-label="Increase reps"
+          disabled={disabled}
+        >
+          +
+        </button>
+      </div>
+      <button
+        type="button"
+        className="btn btn-ghost log-btn"
+        onClick={() => onLog(reps)}
+        disabled={disabled}
+      >
+        Log
+      </button>
+    </>
   )
 }

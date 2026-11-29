@@ -1,12 +1,12 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { describeOutcome, applyProgression, exerciseSucceeded } from '../domain/progression'
 import { resolveLift, schemeLabel, stageSpec } from '../domain/program'
-import { isSetLocked } from '../domain/session'
 import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { ChevronIcon } from './icons'
-import { SetRow } from './SetRow'
-import { WarmupRow } from './WarmupRow'
+import { ExerciseEditSheet } from './ExerciseEditSheet'
+import { CheckIcon, ChevronIcon, EditIcon, XIcon } from './icons'
 
 interface ExerciseCardProps {
   exercise: ExerciseRecord
@@ -29,9 +29,11 @@ export function ExerciseCard({
   onToggleWarmup,
 }: ExerciseCardProps) {
   const { data } = useApp()
+  const [editing, setEditing] = useState(false)
   const lift = resolveLift(data.lifts, exercise.liftId)
   const spec = stageSpec(exercise.tier, exercise.stage)
   const logged = exercise.sets.filter((set) => set.success !== null).length
+  const warmupsDone = exercise.warmups.filter((warmup) => warmup.completed).length
   // Sets are logged in order: everything after the first open set stays locked.
   const firstOpen = exercise.sets.findIndex((set) => set.success === null)
   const complete = firstOpen === -1
@@ -85,30 +87,63 @@ export function ExerciseCard({
       </button>
 
       {expanded && (
-        <div className="exercise-body">
-          <ul className="set-list">
-            {exercise.warmups.map((warmup, index) => (
-              <WarmupRow
-                key={`${warmup.weight}-${warmup.reps}-${index}`}
-                index={index}
-                warmup={warmup}
-                onToggle={onToggleWarmup}
-              />
-            ))}
-            {exercise.sets.map((set, index) => (
-              <SetRow
-                key={index}
-                index={index}
-                set={set}
-                e1rm={exercise.e1rm}
-                locked={isSetLocked(exercise.sets, index) || index === lockedSetIndex}
-                waitingOn={firstOpen === -1 ? null : firstOpen + 1}
-                resting={index === lockedSetIndex}
-                onMark={(success) => onMarkSet(index, success)}
-                onLogAmrap={onLogAmrap}
-              />
-            ))}
-          </ul>
+        <div className="exercise-body exercise-body-view">
+          <div className="exercise-progress">
+            {exercise.warmups.length > 0 && (
+              <div className="progress-row">
+                <span className="progress-label">Warmups</span>
+                <span className="progress-count">
+                  {warmupsDone}/{exercise.warmups.length}
+                </span>
+                <span className="progress-chips">
+                  {exercise.warmups.map((warmup, index) => (
+                    <span
+                      key={`${warmup.weight}-${warmup.reps}-${index}`}
+                      className={`progress-chip ${warmup.completed ? 'is-ok' : ''}`}
+                      title={`Warmup ${index + 1}: ${formatWeight(warmup.weight)} lb × ${warmup.reps} reps${warmup.completed ? ' · done' : ''}`}
+                    >
+                      {formatWeight(warmup.weight)}×{warmup.reps}
+                      {warmup.completed && <CheckIcon />}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            )}
+
+            <div className="progress-row">
+              <span className="progress-label">Sets</span>
+              <span className="progress-count">
+                {logged}/{exercise.sets.length}
+              </span>
+              <span className="progress-chips">
+                {exercise.sets.map((set, index) => {
+                  const state = set.success === null ? 'open' : set.success ? 'ok' : 'miss'
+                  const target = `${set.target}${set.amrap ? '+' : ''} reps`
+                  const result =
+                    set.success === null
+                      ? 'not logged'
+                      : `${set.success ? 'hit' : 'missed'}${
+                          set.amrap && set.reps !== null ? ` at ${set.reps} reps` : ''
+                        }`
+                  return (
+                    <span
+                      key={index}
+                      className={`progress-chip set-pill is-${state}`}
+                      title={`Set ${index + 1}: ${target} · ${result}`}
+                    >
+                      {index + 1}
+                      {set.amrap ? '+' : ''}
+                      {set.amrap && set.reps !== null && (
+                        <small className="set-pill-reps">{set.reps}</small>
+                      )}
+                      {set.success === true && <CheckIcon />}
+                      {set.success === false && <XIcon />}
+                    </span>
+                  )
+                })}
+              </span>
+            </div>
+          </div>
 
           {preview ? (
             <div className={`next-preview tone-${preview.tone}`}>
@@ -126,8 +161,34 @@ export function ExerciseCard({
               </span>
             </div>
           )}
+
+          <div className="exercise-view-foot">
+            <span className="view-only">View only</span>
+            <button
+              type="button"
+              className="exercise-edit-link"
+              aria-haspopup="dialog"
+              onClick={() => setEditing(true)}
+            >
+              <EditIcon />
+              Edit log
+            </button>
+          </div>
         </div>
       )}
+
+      {editing &&
+        createPortal(
+          <ExerciseEditSheet
+            exercise={exercise}
+            lockedSetIndex={lockedSetIndex}
+            onClose={() => setEditing(false)}
+            onMarkSet={onMarkSet}
+            onLogAmrap={onLogAmrap}
+            onToggleWarmup={onToggleWarmup}
+          />,
+          document.body,
+        )}
     </section>
   )
 }
