@@ -237,7 +237,7 @@ button {
   padding: 4px 16px 26px;
 }
 
-/* The pinned "On the bar" card sits between the top bar and the scrolling
+/* The pinned "Up next" card sits between the top bar and the scrolling
    workout, so it stays visible while you scroll through sets. */
 .bar-panel {
   flex: none;

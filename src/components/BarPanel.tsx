@@ -14,7 +14,7 @@ interface BarPanelProps {
 }
 
 /**
- * The "On the bar" card, pinned above the scrolling workout so the plate math
+ * The "Up next" card, pinned above the scrolling workout so the plate math
  * for the lift you're working stays visible. It follows the next set in session
  * order and logs it without making you scroll down to its row.
  */

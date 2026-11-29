@@ -65,7 +65,7 @@ export function PlateBreakdown({
   return (
     <div className={`plate-load ${load.exact ? '' : 'is-short'}`}>
       <div className="plate-load-head">
-        <span className="plate-load-title">On the bar</span>
+        <span className="plate-load-title">Up next</span>
         <span className="plate-load-total">
           {formatWeight(load.loadedWeight)} <small>lb</small>
         </span>
