@@ -283,6 +283,7 @@ button {
 }
 
 .bar-panel .log-btn {
+  min-width: 64px;
   min-height: 38px;
   flex: none;
   padding: 0 14px;
@@ -1474,98 +1475,99 @@ button {
 
 /* ---------- rest timer ---------- */
 
-.rest-bar {
+/* Shown in the pinned "Up next" card's action slot, where the reps stepper and
+   Log button normally sit. It sits in the stepper's place, so the Skip/Done
+   button is the same size as the Log button it replaces. */
+.rest-timer {
   position: relative;
   overflow: hidden;
-  border-top: 1px solid var(--line);
-  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 112px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
 }
 
-.rest-fill {
+.rest-timer-progress {
   position: absolute;
-  top: 0;
-  bottom: 0;
   left: 0;
-  background: linear-gradient(90deg, rgba(201, 247, 92, 0.22), rgba(201, 247, 92, 0.04));
+  bottom: 0;
+  height: 2px;
+  background: rgba(201, 247, 92, 0.55);
   transition: width 0.25s linear;
 }
 
-.rest-inner {
+.rest-timer-body {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 540px;
-  margin: 0 auto;
-  padding: 9px 16px;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
-.rest-label {
-  font-size: 0.62rem;
+.rest-timer-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.rest-timer-label {
+  font-size: 0.52rem;
   font-weight: 800;
+  line-height: 1;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
 }
 
-.rest-time {
-  font-size: 1.1rem;
+.rest-timer-time {
+  font-size: 0.9rem;
   font-weight: 800;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
-.rest-max {
-  font-size: 0.72rem;
+.rest-timer-max {
+  font-size: 0.6rem;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+  white-space: nowrap;
 }
 
-.rest-spacer {
-  flex: 1;
-}
-
-.chip-btn {
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface-3);
-  color: var(--text);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.chip-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.rest-mark {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgba(241, 244, 249, 0.35);
-}
-
-.rest-bar.is-ready {
+.rest-timer.is-ready {
   background: rgba(201, 247, 92, 0.1);
+  border-color: rgba(201, 247, 92, 0.35);
 }
 
-.rest-bar.is-ready .rest-time,
-.rest-bar.is-ready .rest-label,
-.rest-bar.is-ready .rest-max {
+.rest-timer.is-ready .rest-timer-progress {
+  background: var(--accent);
+}
+
+.rest-timer.is-ready .rest-timer-time,
+.rest-timer.is-ready .rest-timer-label,
+.rest-timer.is-ready .rest-timer-max {
   color: var(--accent);
 }
 
-.rest-bar.is-max {
+.rest-timer.is-max {
   background: rgba(255, 128, 128, 0.12);
+  border-color: rgba(255, 128, 128, 0.35);
 }
 
-.rest-bar.is-max .rest-time,
-.rest-bar.is-max .rest-label,
-.rest-bar.is-max .rest-max {
+.rest-timer.is-max .rest-timer-progress {
+  background: var(--miss);
+}
+
+.rest-timer.is-max .rest-timer-time,
+.rest-timer.is-max .rest-timer-label,
+.rest-timer.is-max .rest-timer-max {
   color: var(--miss);
 }
 

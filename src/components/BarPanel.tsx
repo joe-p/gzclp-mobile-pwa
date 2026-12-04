@@ -4,12 +4,15 @@ import { resolveLift } from '../domain/program'
 import { finishesWarmupRamp, isSetLogged, nextOpenSet, repsToCatchUp } from '../domain/session'
 import type { Tier } from '../domain/types'
 import { useApp } from '../store/context'
+import type { RestTimerState } from '../store/restTimer'
 import { CheckIcon } from './icons'
 import { PlateBreakdown } from './PlateBreakdown'
+import { RestTimerBar } from './RestTimerBar'
 
 interface BarPanelProps {
-  /** True while rest is running, which holds back the next set. */
-  resting: boolean
+  /** The running rest timer, shown in place of the next set's log controls. */
+  rest: RestTimerState | null
+  onDismissRest: () => void
   onSetLogged: (tier: Tier) => void
 }
 
@@ -18,7 +21,7 @@ interface BarPanelProps {
  * for the lift you're working stays visible. It follows the next set in session
  * order and logs it without making you scroll down to its row.
  */
-export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
+export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
   const { data, dispatch } = useApp()
   const session = data.activeSession
   if (!session) return null
@@ -96,7 +99,20 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
   }
 
   let actions = null
-  if (nextIsWarmup) {
+  if (rest) {
+    // Rest owns the card's controls until it is done or skipped, so the timer
+    // takes the place of the disabled reps stepper and log button.
+    actions = (
+      <RestTimerBar
+        key={rest.startedAt}
+        startedAt={rest.startedAt}
+        min={rest.min}
+        max={rest.max}
+        haptics={data.settings.haptics}
+        onDismiss={onDismissRest}
+      />
+    )
+  } else if (nextIsWarmup) {
     actions = (
       <button
         type="button"
@@ -112,7 +128,6 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
       <RepLog
         key={`${exercise.liftId}:${nextSetIndex}`}
         defaultReps={nextTarget ?? nextSet.target}
-        disabled={resting}
         onLog={logSet}
       />
     )
@@ -136,12 +151,11 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
 interface RepLogProps {
   /** Reps to start at: the set target, or the catch-up count on the AMRAP. */
   defaultReps: number
-  disabled: boolean
   onLog: (reps: number) => void
 }
 
 /** Compact rep entry for the pinned card: every set records how many reps it got. */
-function RepLog({ defaultReps, disabled, onLog }: RepLogProps) {
+function RepLog({ defaultReps, onLog }: RepLogProps) {
   const [draft, setDraft] = useState<number | null>(null)
   const reps = draft ?? defaultReps
 
@@ -150,12 +164,7 @@ function RepLog({ defaultReps, disabled, onLog }: RepLogProps) {
   return (
     <>
       <div className="stepper">
-        <button
-          type="button"
-          onClick={() => bump(-1)}
-          aria-label="Decrease reps"
-          disabled={disabled}
-        >
+        <button type="button" onClick={() => bump(-1)} aria-label="Decrease reps">
           −
         </button>
         <input
@@ -163,28 +172,17 @@ function RepLog({ defaultReps, disabled, onLog }: RepLogProps) {
           inputMode="numeric"
           value={reps}
           aria-label="AMRAP reps"
-          disabled={disabled}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => {
             const parsed = Number(event.target.value.replace(/[^0-9]/g, ''))
             setDraft(Number.isFinite(parsed) ? Math.min(99, parsed) : 0)
           }}
         />
-        <button
-          type="button"
-          onClick={() => bump(1)}
-          aria-label="Increase reps"
-          disabled={disabled}
-        >
+        <button type="button" onClick={() => bump(1)} aria-label="Increase reps">
           +
         </button>
       </div>
-      <button
-        type="button"
-        className="btn btn-ghost log-btn"
-        onClick={() => onLog(reps)}
-        disabled={disabled}
-      >
+      <button type="button" className="btn btn-ghost log-btn" onClick={() => onLog(reps)}>
         Log
       </button>
     </>

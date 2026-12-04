@@ -5,7 +5,6 @@ import type { Tab } from './components/BottomNav'
 import { HistoryScreen } from './components/HistoryScreen'
 import { Onboarding } from './components/Onboarding'
 import { OverviewScreen } from './components/OverviewScreen'
-import { RestTimerBar } from './components/RestTimerBar'
 import { SessionFooter } from './components/SessionFooter'
 import { SessionScreen } from './components/SessionScreen'
 import { SettingsScreen } from './components/SettingsScreen'
@@ -79,7 +78,7 @@ function Shell() {
       <TopBar />
 
       {tab === 'workout' && data.activeSession && (
-        <BarPanel resting={resting} onSetLogged={startRest} />
+        <BarPanel rest={activeRest} onDismissRest={() => setRest(null)} onSetLogged={startRest} />
       )}
 
       <main className="app-main">
@@ -96,16 +95,6 @@ function Shell() {
 
       <div className="dock">
         {tab === 'workout' && data.activeSession && <SessionFooter />}
-        {activeRest && (
-          <RestTimerBar
-            key={activeRest.startedAt}
-            startedAt={activeRest.startedAt}
-            min={activeRest.min}
-            max={activeRest.max}
-            haptics={data.settings.haptics}
-            onDismiss={() => setRest(null)}
-          />
-        )}
         <BottomNav tab={tab} onChange={setTab} />
       </div>
 

@@ -45,7 +45,6 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
   const timeLabel = blocked
     ? formatDuration(status.toMin)
     : `+${formatDuration(status.overtime)}`
-  const markerLeft = max > 0 ? Math.min(100, (min / max) * 100) : 100
 
   useEffect(() => {
     const previous = lastPhaseRef.current
@@ -71,29 +70,33 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
   }
 
   return (
-    <div className={`rest-bar is-${status.phase}`} role="status" aria-live="polite">
-      <div className="rest-fill" style={{ width: `${status.progress * 100}%` }} />
-      {min < max && (
-        <div className="rest-mark" style={{ left: `${markerLeft}%` }} aria-hidden="true" />
-      )}
-      <div className="rest-inner">
-        <span className="rest-label">{PHASE_LABELS[status.phase]}</span>
-        <span className="rest-time">{timeLabel}</span>
-        {!maxed && (
-          <span className="rest-max" title="Time left before max rest">
-            max {formatDuration(status.toMax)}
+    <>
+      <div className={`rest-timer is-${status.phase}`} role="status" aria-live="polite">
+        <div
+          className="rest-timer-progress"
+          style={{ width: `${status.progress * 100}%` }}
+          aria-hidden="true"
+        />
+        <span className="rest-timer-body">
+          <span className="rest-timer-label">{PHASE_LABELS[status.phase]}</span>
+          <span className="rest-timer-line">
+            <span className="rest-timer-time">{timeLabel}</span>
+            {!maxed && (
+              <span className="rest-timer-max" title="Time left before max rest">
+                max {formatDuration(status.toMax)}
+              </span>
+            )}
           </span>
-        )}
-        <span className="rest-spacer" />
-        <button
-          type="button"
-          className="chip-btn"
-          onClick={skip}
-          title={blocked ? `Rest short — ${formatDuration(status.toMin)} left` : undefined}
-        >
-          {blocked ? 'Skip' : 'Done'}
-        </button>
+        </span>
       </div>
-    </div>
+      <button
+        type="button"
+        className="btn btn-ghost log-btn"
+        onClick={skip}
+        title={blocked ? `Rest short — ${formatDuration(status.toMin)} left` : undefined}
+      >
+        {blocked ? 'Skip' : 'Done'}
+      </button>
+    </>
   )
 }
