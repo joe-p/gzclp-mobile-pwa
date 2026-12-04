@@ -44,7 +44,7 @@ export function SummarySheet({ session }: { session: SessionRecord }) {
                   </div>
                 ) : (
                   <div className="summary-outcome tone-muted">
-                    <span>{exercise.sets.some((set) => set.success !== null) ? 'incomplete' : 'skipped'}</span>
+                    <span>{exercise.sets.some((set) => set.reps !== null) ? 'incomplete' : 'skipped'}</span>
                     <span className="muted small">weight unchanged</span>
                   </div>
                 )}

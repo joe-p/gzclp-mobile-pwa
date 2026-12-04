@@ -1,12 +1,17 @@
 import { incrementFor, schemeLabel, stageSpec, stagesForTier } from './program'
+import { setsPassed } from './session'
 import type { ExerciseRecord, LiftId, ProgressionOutcome, Tier, TrackState } from './types'
 import { formatWeight, roundToIncrement } from './units'
 
 const RESET_FACTOR = 0.9
 const MIN_RESET_WEIGHT = 45
 
+/**
+ * A stage is judged on total reps across its sets, so a set that came up short
+ * can be made up by extra reps on the AMRAP.
+ */
 export function exerciseSucceeded(record: ExerciseRecord): boolean {
-  return record.sets.length > 0 && record.sets.every((set) => set.success === true)
+  return setsPassed(record.sets)
 }
 
 /**

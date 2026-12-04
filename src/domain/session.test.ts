@@ -5,11 +5,14 @@ import {
   finishesWarmupRamp,
   isSessionComplete,
   isSetLocked,
+  loggedReps,
   nextOpenSet,
-  recordAmrapResult,
   recordSetResult,
   recordWarmupResult,
+  repsToCatchUp,
   sessionProgress,
+  setsPassed,
+  stageRepsTarget,
 } from './session'
 
 describe('createSession', () => {
@@ -27,6 +30,7 @@ describe('createSession', () => {
     expect(session.exercises[0].sets).toHaveLength(5)
     expect(session.exercises[0].sets[4].amrap).toBe(true)
     expect(session.exercises[0].sets[4].target).toBe(3)
+    expect(session.exercises[0].sets.every((set) => set.reps === null)).toBe(true)
     expect(session.exercises[1].sets).toHaveLength(3)
     expect(session.exercises[2].sets[2].target).toBe(15)
     expect(session.exerciseIndex).toBe(0)
@@ -49,47 +53,91 @@ describe('createSession', () => {
 describe('set recording', () => {
   const base = () => createSession(PROGRAM_DAYS[0], defaultTracks())
 
-  /** Logs the straight sets ahead of the AMRAP so the last set is unlocked. */
-  const readyForAmrap = (exerciseIndex = 0) => {
-    let session = base()
-    for (let setIndex = 0; setIndex < session.exercises[exerciseIndex].sets.length - 1; setIndex++) {
-      session = recordSetResult(session, exerciseIndex, setIndex, true)
+  const targetOf = (session: ReturnType<typeof base>, exerciseIndex: number, setIndex: number) =>
+    session.exercises[exerciseIndex].sets[setIndex].target
+
+  /** Logs reps on every set of a lift up to (and including) `lastIndex`. */
+  const logRange = (
+    session: ReturnType<typeof base>,
+    exerciseIndex: number,
+    reps: (setIndex: number) => number,
+    lastIndex = session.exercises[exerciseIndex].sets.length - 1,
+    firstIndex = 0,
+  ) => {
+    for (let setIndex = firstIndex; setIndex <= lastIndex; setIndex += 1) {
+      session = recordSetResult(session, exerciseIndex, setIndex, reps(setIndex))
     }
     return session
   }
 
-  it('marks a normal set and clears it again', () => {
-    const marked = recordSetResult(base(), 0, 0, true)
-    expect(marked.exercises[0].sets[0]).toMatchObject({ success: true, reps: 3 })
+  it('records reps for a normal set and clears them again', () => {
+    const logged = recordSetResult(base(), 0, 0, 3)
+    expect(logged.exercises[0].sets[0].reps).toBe(3)
 
-    const cleared = recordSetResult(marked, 0, 0, null)
-    expect(cleared.exercises[0].sets[0]).toMatchObject({ success: null, reps: null })
+    const cleared = recordSetResult(logged, 0, 0, null)
+    expect(cleared.exercises[0].sets[0].reps).toBeNull()
   })
 
-  it('records a miss without inventing reps', () => {
-    const missed = recordSetResult(recordSetResult(base(), 0, 0, true), 0, 1, false)
-    expect(missed.exercises[0].sets[1]).toMatchObject({ success: false, reps: null })
+  it('stores how many reps a set actually got, shortfall included', () => {
+    const short = recordSetResult(base(), 0, 0, 2)
+    expect(short.exercises[0].sets[0].reps).toBe(2)
+    expect(short.exercises[0].sets[0].target).toBe(3)
+
+    // Three more sets of 3 after a set of 2 means the AMRAP needs 4 to reach 15.
+    const ready = logRange(short, 0, () => 3, 3, 1)
+    expect(repsToCatchUp(ready.exercises[0].sets, 4)).toBe(4)
   })
 
-  it('ignores set results on the AMRAP set', () => {
-    const session = base()
-    const unchanged = recordSetResult(session, 0, 4, true)
-    expect(unchanged).toBe(session)
+  it('clamps reps to whole numbers from 0 up', () => {
+    const session = recordSetResult(base(), 0, 0, -4)
+    expect(session.exercises[0].sets[0].reps).toBe(0)
+
+    const rounded = recordSetResult(base(), 0, 0, 2.6)
+    expect(rounded.exercises[0].sets[0].reps).toBe(3)
   })
 
-  it('derives AMRAP success and e1RM from reps', () => {
-    const hit = recordAmrapResult(readyForAmrap(), 0, 5)
-    const amrap = hit.exercises[0].sets[4]
-    expect(amrap).toMatchObject({ success: true, reps: 5 })
+  it('judges the stage on total reps, so an AMRAP can catch up a short set', () => {
+    let session = recordSetResult(base(), 0, 0, 2)
+    session = logRange(session, 0, () => 3, 3, 1)
+
+    const sets = session.exercises[0].sets
+    expect(stageRepsTarget(sets)).toBe(15)
+    expect(loggedReps(sets)).toBe(11)
+    expect(repsToCatchUp(sets, 4)).toBe(4)
+    expect(setsPassed(sets)).toBe(false)
+
+    const caughtUp = recordSetResult(session, 0, 4, 4)
+    expect(loggedReps(caughtUp.exercises[0].sets)).toBe(15)
+    expect(setsPassed(caughtUp.exercises[0].sets)).toBe(true)
+  })
+
+  it('passes a stage even when a set is short and no catch-up was needed', () => {
+    // 10 + 9 + 11 = 30 on a 3x10 stage.
+    let session = recordSetResult(base(), 1, 0, 10)
+    session = recordSetResult(session, 1, 1, 9)
+    session = recordSetResult(session, 1, 2, 11)
+    expect(setsPassed(session.exercises[1].sets)).toBe(true)
+  })
+
+  it('derives e1RM from the AMRAP rep count', () => {
+    const ready = logRange(base(), 0, (setIndex) => (setIndex === 4 ? 0 : 3), 3)
+
+    const hit = recordSetResult(ready, 0, 4, 5)
+    expect(hit.exercises[0].sets[4].reps).toBe(5)
     expect(hit.exercises[0].e1rm).toBe(158)
 
-    const missed = recordAmrapResult(readyForAmrap(), 0, 2)
-    expect(missed.exercises[0].sets[4].success).toBe(false)
+    const missed = recordSetResult(ready, 0, 4, 2)
+    expect(missed.exercises[0].sets[4].reps).toBe(2)
     expect(missed.exercises[0].e1rm).toBe(144)
+
+    const cleared = recordSetResult(hit, 0, 4, null)
+    expect(cleared.exercises[0].e1rm).toBeNull()
   })
 
   it('does not compute e1RM for T3 accessories', () => {
-    const session = recordAmrapResult(readyForAmrap(2), 2, 18)
+    const ready = logRange(base(), 2, (setIndex) => (setIndex === 2 ? 0 : 15), 1)
+    const session = recordSetResult(ready, 2, 2, 18)
+    expect(session.exercises[2].sets[2].reps).toBe(18)
     expect(session.exercises[2].e1rm).toBeNull()
   })
 
@@ -99,7 +147,7 @@ describe('set recording', () => {
     expect(isSetLocked(session.exercises[0].sets, 1)).toBe(true)
     expect(isSetLocked(session.exercises[0].sets, 4)).toBe(true)
 
-    const afterFirst = recordSetResult(session, 0, 0, true)
+    const afterFirst = recordSetResult(session, 0, 0, 3)
     expect(isSetLocked(afterFirst.exercises[0].sets, 1)).toBe(false)
     expect(isSetLocked(afterFirst.exercises[0].sets, 2)).toBe(true)
   })
@@ -108,44 +156,36 @@ describe('set recording', () => {
     const session = base()
     expect(nextOpenSet(session)).toEqual({ exerciseIndex: 0, setIndex: 0 })
 
-    const afterFirst = recordSetResult(session, 0, 0, true)
+    const afterFirst = recordSetResult(session, 0, 0, 2)
     expect(nextOpenSet(afterFirst)).toEqual({ exerciseIndex: 0, setIndex: 1 })
 
-    let done = afterFirst
-    for (let setIndex = 1; setIndex < 4; setIndex += 1) {
-      done = recordSetResult(done, 0, setIndex, true)
-    }
-    expect(nextOpenSet(done)).toEqual({ exerciseIndex: 0, setIndex: 4 })
-
-    const afterAmrap = recordAmrapResult(done, 0, 5)
-    expect(nextOpenSet(afterAmrap)).toEqual({ exerciseIndex: 1, setIndex: 0 })
+    const done = logRange(afterFirst, 0, () => 3)
+    expect(nextOpenSet(done)).toEqual({ exerciseIndex: 1, setIndex: 0 })
   })
 
   it('has no next set once everything is logged', () => {
     let session = base()
     for (let exerciseIndex = 0; exerciseIndex < session.exercises.length; exerciseIndex += 1) {
-      const setCount = session.exercises[exerciseIndex].sets.length
-      for (let setIndex = 0; setIndex < setCount - 1; setIndex += 1) {
-        session = recordSetResult(session, exerciseIndex, setIndex, true)
-      }
-      session = recordAmrapResult(session, exerciseIndex, 20)
+      session = logRange(session, exerciseIndex, (setIndex) =>
+        targetOf(session, exerciseIndex, setIndex),
+      )
     }
     expect(nextOpenSet(session)).toBeNull()
   })
 
   it('refuses a result while the set before it is still open', () => {
     const session = base()
-    expect(recordSetResult(session, 0, 1, true)).toBe(session)
-    expect(recordSetResult(session, 0, 3, false)).toBe(session)
-    expect(recordAmrapResult(session, 0, 8)).toBe(session)
+    expect(recordSetResult(session, 0, 1, 3)).toBe(session)
+    expect(recordSetResult(session, 0, 3, 3)).toBe(session)
+    expect(recordSetResult(session, 0, 4, 8)).toBe(session)
   })
 
   it('keeps logged sets editable so a past result can be corrected', () => {
-    const session = recordSetResult(base(), 0, 0, true)
+    const session = recordSetResult(base(), 0, 0, 3)
     expect(isSetLocked(session.exercises[0].sets, 0)).toBe(false)
 
-    const corrected = recordSetResult(session, 0, 0, false)
-    expect(corrected.exercises[0].sets[0]).toMatchObject({ success: false, reps: null })
+    const corrected = recordSetResult(session, 0, 0, 2)
+    expect(corrected.exercises[0].sets[0].reps).toBe(2)
   })
 
   it('checks and unchecks a warmup without touching work sets', () => {
@@ -191,10 +231,12 @@ describe('completion', () => {
     let session = createSession(PROGRAM_DAYS[0], defaultTracks())
     for (const exerciseIndex of [0, 1, 2]) {
       for (let setIndex = 0; setIndex < session.exercises[exerciseIndex].sets.length; setIndex++) {
-        const isLast = setIndex === session.exercises[exerciseIndex].sets.length - 1
-        session = isLast
-          ? recordAmrapResult(session, exerciseIndex, session.exercises[exerciseIndex].sets[setIndex].target)
-          : recordSetResult(session, exerciseIndex, setIndex, true)
+        session = recordSetResult(
+          session,
+          exerciseIndex,
+          setIndex,
+          session.exercises[exerciseIndex].sets[setIndex].target,
+        )
       }
     }
     expect(sessionProgress(session)).toEqual({ logged: 11, total: 11 })

@@ -15,6 +15,9 @@
   --ok-soft: rgba(94, 224, 138, 0.12);
   --miss: #ff8080;
   --miss-soft: rgba(255, 128, 128, 0.12);
+  /* A set that came up short is not a failed lift: the AMRAP can make it up. */
+  --short: #ffc861;
+  --short-soft: rgba(255, 200, 97, 0.1);
   --t1: #c9f75c;
   --t2: #74c4ff;
   --t3: #c3a1ff;
@@ -1073,6 +1076,14 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.progress-note {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
 .progress-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1113,6 +1124,12 @@ button {
   background: var(--miss-soft);
 }
 
+.progress-chip.is-short {
+  color: var(--short);
+  border-color: rgba(255, 200, 97, 0.3);
+  background: var(--short-soft);
+}
+
 .progress-chip.is-open {
   color: var(--dim);
 }
@@ -1138,10 +1155,9 @@ button {
 }
 
 .set-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding: 8px 10px;
   border-radius: 12px;
   transition: background 0.15s ease;
@@ -1153,6 +1169,10 @@ button {
 
 .set-row.is-ok {
   background: var(--ok-soft);
+}
+
+.set-row.is-short {
+  background: var(--short-soft);
 }
 
 .set-row.is-miss {
@@ -1192,7 +1212,25 @@ button {
 
 .set-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.set-actions .log-btn {
+  flex: 1;
+}
+
+.set-clear {
+  flex: none;
+  padding: 0 2px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.set-catchup {
+  color: var(--short);
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
 .mark {
@@ -1262,7 +1300,6 @@ button {
 /* ---------- amrap ---------- */
 
 .set-amrap {
-  grid-template-columns: 1fr;
   gap: 10px;
 }
 
@@ -1312,7 +1349,7 @@ button {
   min-height: 46px;
 }
 
-.amrap-note {
+.set-note {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1322,11 +1359,15 @@ button {
   font-weight: 600;
 }
 
-.amrap-note.ok {
+.set-note.ok {
   color: var(--ok);
 }
 
-.amrap-note.miss {
+.set-note.short {
+  color: var(--short);
+}
+
+.set-note.miss {
   color: var(--miss);
 }
 
@@ -1835,6 +1876,11 @@ button {
 .set-chip.miss {
   background: var(--miss-soft);
   color: var(--miss);
+}
+
+.set-chip.short {
+  background: var(--short-soft);
+  color: var(--short);
 }
 
 .set-chip.amrap {

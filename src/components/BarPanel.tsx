@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { computePlateLoadSequence, isBarbellLift } from '../domain/plates'
 import { resolveLift } from '../domain/program'
-import { finishesWarmupRamp, nextOpenSet } from '../domain/session'
+import { finishesWarmupRamp, isSetLogged, nextOpenSet, repsToCatchUp } from '../domain/session'
 import type { Tier } from '../domain/types'
 import { useApp } from '../store/context'
-import { CheckIcon, XIcon } from './icons'
+import { CheckIcon } from './icons'
 import { PlateBreakdown } from './PlateBreakdown'
 
 interface BarPanelProps {
@@ -31,7 +31,7 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
 
   const lift = resolveLift(data.lifts, exercise.liftId)
   // Sets are logged in order, so the first open set is the one coming up.
-  const firstOpen = exercise.sets.findIndex((set) => set.success === null)
+  const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
   // Solve the whole ramp in order so each warmup only adds plates to the bar
   // the previous one loaded. Work sets reset to a bare bar, since the bar is
   // stripped between the warmup ramp and the first work set.
@@ -53,16 +53,20 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
   // than dropping the reps and set count from the panel.
   const nextSetIndex = firstOpen === -1 ? exercise.sets.length - 1 : firstOpen
   const nextSet = exercise.sets[nextSetIndex]
+  // A short set is made up on the AMRAP, so the card asks for the catch-up count.
+  const need = repsToCatchUp(exercise.sets, nextSetIndex)
+  const nextTarget = nextSet?.amrap ? Math.max(nextSet.target, need) : nextSet?.target
   const nextWeight = nextIsWarmup ? exercise.warmups[nextWarmupIndex].weight : exercise.weight
   const repsLabel = nextIsWarmup
     ? `${exercise.warmups[nextWarmupIndex].reps} reps`
-    : nextSet
-      ? `${nextSet.target}${nextSet.amrap ? '+' : ''} reps`
+    : nextTarget !== undefined
+      ? `${nextTarget}${nextSet?.amrap ? '+' : ''} reps`
       : undefined
+  const catchingUp = nextSet?.amrap === true && need > nextSet.target
   const setLabel = nextIsWarmup
     ? `Warmup ${nextWarmupIndex + 1}/${exercise.warmups.length}`
     : nextSet
-      ? `Set ${nextSetIndex + 1}/${exercise.sets.length}`
+      ? `Set ${nextSetIndex + 1}/${exercise.sets.length}${catchingUp ? ' · catch-up' : ''}`
       : undefined
   // Reuse the plates left on the bar by the step before the next one. Work
   // sets assume a stripped bar, so nothing carries over from the last warmup.
@@ -70,8 +74,8 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
   const previousPlates =
     plateLoads && previousIndex >= 0 ? plateLoads[previousIndex].perSide : []
 
-  const logWorkSet = (success: boolean) => {
-    dispatch({ type: 'recordSet', exerciseIndex: index, setIndex: nextSetIndex, success })
+  const logSet = (reps: number) => {
+    dispatch({ type: 'recordSet', exerciseIndex: index, setIndex: nextSetIndex, reps })
     onSetLogged(exercise.tier)
   }
 
@@ -84,16 +88,11 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
     })
     // Finishing the ramp starts the rest before the first work set.
     if (
-      exercise.sets.some((set) => set.success === null) &&
+      exercise.sets.some((set) => !isSetLogged(set)) &&
       finishesWarmupRamp(exercise.warmups, nextWarmupIndex)
     ) {
       onSetLogged(exercise.tier)
     }
-  }
-
-  const logAmrap = (reps: number) => {
-    dispatch({ type: 'recordAmrap', exerciseIndex: index, reps })
-    onSetLogged(exercise.tier)
   }
 
   let actions = null
@@ -109,36 +108,13 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
       </button>
     )
   } else if (nextSet && firstOpen !== -1) {
-    actions = nextSet.amrap ? (
-      <AmrapLog
+    actions = (
+      <RepLog
         key={`${exercise.liftId}:${nextSetIndex}`}
-        target={nextSet.target}
+        defaultReps={nextTarget ?? nextSet.target}
         disabled={resting}
-        onLog={logAmrap}
+        onLog={logSet}
       />
-    ) : (
-      <>
-        <button
-          type="button"
-          className="mark ok"
-          aria-label={`Mark set ${nextSetIndex + 1} as a hit`}
-          title={resting ? 'Rest first' : undefined}
-          disabled={resting}
-          onClick={() => logWorkSet(true)}
-        >
-          <CheckIcon />
-        </button>
-        <button
-          type="button"
-          className="mark miss"
-          aria-label={`Mark set ${nextSetIndex + 1} as a miss`}
-          title={resting ? 'Rest first' : undefined}
-          disabled={resting}
-          onClick={() => logWorkSet(false)}
-        >
-          <XIcon />
-        </button>
-      </>
     )
   }
 
@@ -157,16 +133,17 @@ export function BarPanel({ resting, onSetLogged }: BarPanelProps) {
   )
 }
 
-interface AmrapLogProps {
-  target: number
+interface RepLogProps {
+  /** Reps to start at: the set target, or the catch-up count on the AMRAP. */
+  defaultReps: number
   disabled: boolean
   onLog: (reps: number) => void
 }
 
-/** Compact AMRAP entry for the pinned card: AMRAP needs an actual rep count. */
-function AmrapLog({ target, disabled, onLog }: AmrapLogProps) {
+/** Compact rep entry for the pinned card: every set records how many reps it got. */
+function RepLog({ defaultReps, disabled, onLog }: RepLogProps) {
   const [draft, setDraft] = useState<number | null>(null)
-  const reps = draft ?? target
+  const reps = draft ?? defaultReps
 
   const bump = (delta: number) => setDraft(Math.max(0, Math.min(99, reps + delta)))
 

@@ -30,6 +30,7 @@ import type {
   WarmupRecord,
 } from '../domain/types'
 import { clampRestSeconds, normalizeRestRange } from '../domain/rest'
+import { clampReps } from '../domain/session'
 import { minWeightForTier, sanitizeWeight } from '../domain/units'
 import { warmupRecords } from '../domain/warmup'
 import { cloneRestByTier, createInitialData, DATA_VERSION, DEFAULT_REST_BY_TIER } from './defaults'
@@ -145,13 +146,25 @@ function splitTrackKey(key: string): { liftId: LiftId; tier: Tier } | null {
   return { liftId, tier }
 }
 
+/**
+ * Reads a set. Older backups stored a binary hit/miss instead of a rep count:
+ * a hit was the full target, and a miss logged no reps at all (0 under the
+ * total-reps rule, so the lift still falls short of its stage total).
+ */
 function readSet(value: unknown): SetRecord | null {
   if (!isObject(value)) return null
-  const target = readNumber(value.target, 0)
-  if (target <= 0) return null
-  const success = value.success === true ? true : value.success === false ? false : null
-  const reps = typeof value.reps === 'number' && Number.isFinite(value.reps) ? Math.max(0, Math.round(value.reps)) : null
-  return { target, reps, success, amrap: value.amrap === true }
+  const target = clampReps(readNumber(value.target, 0))
+  if (target === null || target <= 0) return null
+  const stored = typeof value.reps === 'number' && Number.isFinite(value.reps) ? value.reps : null
+  const reps =
+    stored !== null
+      ? clampReps(stored)
+      : value.success === true
+        ? target
+        : value.success === false
+          ? 0
+          : null
+  return { target, reps, amrap: value.amrap === true }
 }
 
 function readOutcome(value: unknown): ProgressionOutcome | null {

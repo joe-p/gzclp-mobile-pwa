@@ -39,7 +39,6 @@ export function createSession(
     const sets: SetRecord[] = Array.from({ length: spec.sets }, (_, index) => ({
       target: spec.reps,
       reps: null,
-      success: null,
       amrap: index === spec.sets - 1,
     }))
     return {
@@ -65,7 +64,51 @@ export function createSession(
 }
 
 export function isExerciseComplete(exercise: ExerciseRecord): boolean {
-  return exercise.sets.length > 0 && exercise.sets.every((set) => set.success !== null)
+  return exercise.sets.length > 0 && exercise.sets.every(isSetLogged)
+}
+
+/** Whole reps, from 0 (could not get one) up to a sane ceiling. */
+export function clampReps(reps: number | null | undefined): number | null {
+  if (reps === null || reps === undefined || !Number.isFinite(reps)) return null
+  return Math.min(99, Math.max(0, Math.round(reps)))
+}
+
+export function isSetLogged(set: SetRecord): boolean {
+  return set.reps !== null
+}
+
+/** Whether this set on its own reached the stage's rep target. */
+export function setHitTarget(set: SetRecord): boolean {
+  return set.reps !== null && set.reps >= set.target
+}
+
+/** Reps the stage asks for in total: every set at its target. */
+export function stageRepsTarget(sets: readonly SetRecord[]): number {
+  return sets.reduce((total, set) => total + set.target, 0)
+}
+
+/** Reps logged so far across the lift's sets. */
+export function loggedReps(sets: readonly SetRecord[]): number {
+  return sets.reduce((total, set) => total + (set.reps ?? 0), 0)
+}
+
+/**
+ * GZCLP judges a stage on total reps, not on individual sets, so reps that a
+ * set came up short are made up on the AMRAP. This is the count `setIndex`
+ * needs for the stage total to clear, given what the other sets logged.
+ */
+export function repsToCatchUp(sets: readonly SetRecord[], setIndex: number): number {
+  if (!sets[setIndex]) return 0
+  const otherReps = sets.reduce(
+    (total, set, index) => (index === setIndex ? total : total + (set.reps ?? 0)),
+    0,
+  )
+  return Math.max(0, stageRepsTarget(sets) - otherReps)
+}
+
+/** A lift clears its stage when every set is logged and the total reps are met. */
+export function setsPassed(sets: readonly SetRecord[]): boolean {
+  return sets.length > 0 && sets.every(isSetLogged) && loggedReps(sets) >= stageRepsTarget(sets)
 }
 
 export function isSessionComplete(session: SessionRecord): boolean {
@@ -77,7 +120,7 @@ export function sessionProgress(session: SessionRecord): { logged: number; total
   let total = 0
   for (const exercise of session.exercises) {
     total += exercise.sets.length
-    logged += exercise.sets.filter((set) => set.success !== null).length
+    logged += exercise.sets.filter(isSetLogged).length
   }
   return { logged, total }
 }
@@ -93,7 +136,7 @@ export interface OpenSet {
  */
 export function nextOpenSet(session: SessionRecord): OpenSet | null {
   for (let exerciseIndex = 0; exerciseIndex < session.exercises.length; exerciseIndex += 1) {
-    const setIndex = session.exercises[exerciseIndex].sets.findIndex((set) => set.success === null)
+    const setIndex = session.exercises[exerciseIndex].sets.findIndex((set) => !isSetLogged(set))
     if (setIndex !== -1) return { exerciseIndex, setIndex }
   }
   return null
@@ -106,25 +149,38 @@ export function nextOpenSet(session: SessionRecord): OpenSet | null {
  */
 export function isSetLocked(sets: readonly SetRecord[], setIndex: number): boolean {
   const set = sets[setIndex]
-  if (!set || set.success !== null) return false
-  return sets.slice(0, setIndex).some((earlier) => earlier.success === null)
+  if (!set || isSetLogged(set)) return false
+  return sets.slice(0, setIndex).some((earlier) => !isSetLogged(earlier))
 }
 
+/**
+ * Logs a rep count for any set, including the AMRAP. `null` clears the result so
+ * the set can be logged again, and every set stays editable once it holds a count.
+ */
 export function recordSetResult(
   session: ActiveSession,
   exerciseIndex: number,
   setIndex: number,
-  success: boolean | null,
+  reps: number | null,
 ): ActiveSession {
   const exercise = session.exercises[exerciseIndex]
   const target = exercise?.sets[setIndex]
-  if (!exercise || !target || target.amrap) return session
+  if (!exercise || !target) return session
   if (isSetLocked(exercise.sets, setIndex)) return session
 
+  const count = clampReps(reps)
+  if (count === target.reps) return session
+
   const sets = exercise.sets.map((set, index) =>
-    index === setIndex ? { ...set, success, reps: success === true ? set.target : null } : set,
+    index === setIndex ? { ...set, reps: count } : set,
   )
-  return replaceExercise(session, exerciseIndex, { ...exercise, sets })
+  // The last set is the AMRAP, so its rep count is the only e1RM input.
+  const last = sets[sets.length - 1]
+  const e1rm =
+    last?.amrap && exercise.tier !== 'T3'
+      ? epley1rm(exercise.weight, last.reps)
+      : exercise.e1rm
+  return replaceExercise(session, exerciseIndex, { ...exercise, sets, e1rm })
 }
 
 export function recordWarmupResult(
@@ -157,26 +213,6 @@ export function finishesWarmupRamp(
     warmupIndex < warmups.length &&
     warmups.every((warmup, index) => index === warmupIndex || warmup.completed)
   )
-}
-
-export function recordAmrapResult(
-  session: ActiveSession,
-  exerciseIndex: number,
-  reps: number,
-): ActiveSession {
-  const exercise = session.exercises[exerciseIndex]
-  if (!exercise) return session
-  const lastIndex = exercise.sets.length - 1
-  const last = exercise.sets[lastIndex]
-  if (!last?.amrap || isSetLocked(exercise.sets, lastIndex)) return session
-
-  const count = Math.max(0, Math.round(reps))
-  const success = count >= last.target
-  const sets = exercise.sets.map((set, index) =>
-    index === lastIndex ? { ...set, reps: count, success } : set,
-  )
-  const e1rm = exercise.tier === 'T3' ? null : epley1rm(exercise.weight, count)
-  return replaceExercise(session, exerciseIndex, { ...exercise, sets, e1rm })
 }
 
 function replaceExercise(

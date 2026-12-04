@@ -1,5 +1,5 @@
 import { programDays } from '../domain/program'
-import { finishesWarmupRamp, nextOpenSet } from '../domain/session'
+import { finishesWarmupRamp, isSetLogged, nextOpenSet } from '../domain/session'
 import type { Tier } from '../domain/types'
 import { useApp } from '../store/context'
 import { ExerciseCard } from './ExerciseCard'
@@ -35,7 +35,10 @@ export function SessionScreen({ onSetLogged, resting }: SessionScreenProps) {
           <h1>
             {day.label} · {day.focus}
           </h1>
-          <p className="muted small">Last set of every lift is AMRAP. Leave 1–2 reps in the tank.</p>
+          <p className="muted small">
+            Last set of every lift is AMRAP, and it makes up reps missed earlier. Leave 1–2 in the
+            tank.
+          </p>
         </div>
       </section>
 
@@ -44,13 +47,9 @@ export function SessionScreen({ onSetLogged, resting }: SessionScreenProps) {
           key={`${exercise.liftId}:${exercise.tier}`}
           exercise={exercise}
           lockedSetIndex={next?.exerciseIndex === index ? next.setIndex : null}
-          onMarkSet={(setIndex, success) => {
-            dispatch({ type: 'recordSet', exerciseIndex: index, setIndex, success })
-            if (success !== null) onSetLogged(exercise.tier)
-          }}
-          onLogAmrap={(reps) => {
-            dispatch({ type: 'recordAmrap', exerciseIndex: index, reps })
-            onSetLogged(exercise.tier)
+          onLogSet={(setIndex, reps) => {
+            dispatch({ type: 'recordSet', exerciseIndex: index, setIndex, reps })
+            if (reps !== null) onSetLogged(exercise.tier)
           }}
           onToggleWarmup={(warmupIndex, completed) => {
             dispatch({ type: 'recordWarmup', exerciseIndex: index, warmupIndex, completed })
@@ -58,7 +57,7 @@ export function SessionScreen({ onSetLogged, resting }: SessionScreenProps) {
             // this lift's tier (T1 warmups lead into the T1 timer, T2 into T2).
             if (
               completed &&
-              exercise.sets.some((set) => set.success === null) &&
+              exercise.sets.some((set) => !isSetLogged(set)) &&
               finishesWarmupRamp(exercise.warmups, warmupIndex)
             ) {
               onSetLogged(exercise.tier)

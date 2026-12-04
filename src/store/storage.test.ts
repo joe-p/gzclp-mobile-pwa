@@ -321,6 +321,37 @@ describe('migrate accessories', () => {
     expect(data?.lifts.custom_ghost).toMatchObject({ name: 'custom_ghost', barbell: false })
   })
 
+  it('upgrades legacy hit/miss sets to rep counts', () => {
+    const data = migrate({
+      ...createInitialData(),
+      sessions: [
+        {
+          id: 's1',
+          dayId: 'A1',
+          startedAt: '2026-01-02T10:00:00.000Z',
+          finishedAt: null,
+          exercises: [
+            {
+              liftId: 'squat',
+              tier: 'T1',
+              weight: 135,
+              stage: 0,
+              sets: [
+                { target: 3, reps: null, success: true, amrap: false },
+                { target: 3, reps: null, success: false, amrap: false },
+                { target: 3, reps: null, success: null, amrap: true },
+              ],
+              e1rm: null,
+              outcome: null,
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(data?.sessions[0].exercises[0].sets.map((set) => set.reps)).toEqual([3, 0, null])
+  })
+
   it('reads warmup check-offs and drops malformed warmups', () => {
     const initial = createInitialData()
     const data = migrate({

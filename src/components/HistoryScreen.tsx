@@ -92,37 +92,28 @@ function HistoryItem({
                   </span>
                 </div>
                 <div className="set-chips">
-                  {exercise.sets.map((set, index) => (
-                    <span
-                      key={index}
-                      className={`set-chip ${
-                        set.amrap
-                          ? 'amrap'
-                          : set.success === true
-                            ? 'ok'
-                            : set.success === false
-                              ? 'miss'
-                              : ''
-                      }`}
-                      title={
-                        set.amrap
-                          ? `AMRAP: ${set.reps ?? 'not logged'} reps`
-                          : set.success === true
-                            ? 'Completed'
-                            : set.success === false
-                              ? 'Missed'
-                              : 'Not logged'
-                      }
-                    >
-                      {set.amrap
-                        ? `AMRAP ${set.reps ?? '–'}`
-                        : set.success === true
-                          ? '✓'
-                          : set.success === false
-                            ? '✗'
-                            : '–'}
-                    </span>
-                  ))}
+                  {exercise.sets.map((set, index) => {
+                    const short = set.reps !== null && set.reps < set.target
+                    return (
+                      <span
+                        key={index}
+                        className={`set-chip ${
+                          set.amrap ? 'amrap' : set.reps === null ? '' : short ? 'short' : 'ok'
+                        }`}
+                        title={
+                          set.reps === null
+                            ? `Set ${index + 1}: not logged (${set.target}${set.amrap ? '+' : ''} reps)`
+                            : `Set ${index + 1}: ${set.reps} of ${set.target}${set.amrap ? '+' : ''} reps`
+                        }
+                      >
+                        {set.amrap
+                          ? `AMRAP ${set.reps ?? '–'}`
+                          : set.reps === null
+                            ? '–'
+                            : set.reps}
+                      </span>
+                    )
+                  })}
                 </div>
                 {exercise.warmups.length > 0 && (
                   <div className="history-warmups">

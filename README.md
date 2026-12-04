@@ -12,12 +12,15 @@ linear progression program. Built to be used one-handed between sets.
   which days run each accessory from a dropdown. The same exercise shares one weight everywhere.
 - **Tracks current weight per lift and tier.** T1 bench and T2 bench are separate progressions, just
   like the spreadsheet.
-- **Per-set logging.** Tap ✓ or ✗ for each set, including the AMRAP set.
+- **Per-set rep logging.** Every set records how many reps it actually got, including the AMRAP.
+  A stage is judged on total reps across all sets, not on whether each set was clean, so a set that
+  came up short is made up on the AMRAP — the AMRAP row shows the catch-up count it needs.
 - **AMRAP on the last set** of every lift, with an Epley e1RM estimate for T1/T2. Settings shows
   each T1/T2 lift's current e1RM from its working weight and stage rep target.
 - **Automatic progression**:
-  - Complete every rep → add 5 lb (upper body) or 10 lb (lower body).
-  - Miss any set → move to the next rep scheme at the same weight.
+  - Hit the stage's total reps (a short set is covered by extra AMRAP reps) → add 5 lb (upper body)
+    or 10 lb (lower body).
+  - Fall short of the stage total → move to the next rep scheme at the same weight.
   - Fail the final scheme → reset to the first scheme at ~90% of the working weight.
   - T3 accessories never change weight automatically.
 - **Plate loading.** Enter the bar weight and how many pairs of each plate you own during onboarding
@@ -49,7 +52,9 @@ linear progression program. Built to be used one-handed between sets.
 | A2  | Bench Press            | Squat                  | Lat Pulldown |
 | B2  | Deadlift               | Overhead Press         | Barbell Row |
 
-The last set of every lift is AMRAP. Leave 1–2 reps in the tank rather than grinding to failure.
+The last set of every lift is AMRAP, and it has to make up any reps missed earlier in the stage —
+so 2/3/3/3 on a 5×3 squat means the AMRAP needs 4 reps to reach the 15-rep stage total. Leave 1–2
+reps in the tank rather than grinding to failure.
 T1/T2 slots are fixed; each day's T3 picks and their order are edited under Settings.
 
 ## Stack

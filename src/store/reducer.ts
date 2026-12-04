@@ -16,7 +16,6 @@ import { normalizeRestRange } from '../domain/rest'
 import {
   createSession,
   isExerciseComplete,
-  recordAmrapResult,
   recordSetResult,
   recordWarmupResult,
   sessionProgress,
@@ -48,8 +47,7 @@ export type Action =
   | { type: 'selectDay'; dayIndex: number }
   | { type: 'discardSession' }
   | { type: 'showExercise'; index: number }
-  | { type: 'recordSet'; exerciseIndex: number; setIndex: number; success: boolean | null }
-  | { type: 'recordAmrap'; exerciseIndex: number; reps: number }
+  | { type: 'recordSet'; exerciseIndex: number; setIndex: number; reps: number | null }
   | { type: 'recordWarmup'; exerciseIndex: number; warmupIndex: number; completed: boolean }
   | { type: 'finishSession' }
   | { type: 'dismissSummary' }
@@ -163,12 +161,7 @@ export function reducer(state: AppData, action: Action): AppData {
 
     case 'recordSet':
       return recordAndAdvance(state, action.exerciseIndex, (session) =>
-        recordSetResult(session, action.exerciseIndex, action.setIndex, action.success),
-      )
-
-    case 'recordAmrap':
-      return recordAndAdvance(state, action.exerciseIndex, (session) =>
-        recordAmrapResult(session, action.exerciseIndex, action.reps),
+        recordSetResult(session, action.exerciseIndex, action.setIndex, action.reps),
       )
 
     case 'recordWarmup': {

@@ -2,44 +2,45 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describeOutcome, applyProgression, exerciseSucceeded } from '../domain/progression'
 import { resolveLift, schemeLabel, stageSpec } from '../domain/program'
+import { isSetLogged, loggedReps, setHitTarget, stageRepsTarget } from '../domain/session'
 import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
 import { ExerciseEditSheet } from './ExerciseEditSheet'
-import { CheckIcon, EditIcon, XIcon } from './icons'
+import { CheckIcon, EditIcon } from './icons'
 
 interface ExerciseCardProps {
   exercise: ExerciseRecord
   /** Index of the set rest is currently holding back in this lift, if any. */
   lockedSetIndex: number | null
-  onMarkSet: (setIndex: number, success: boolean | null) => void
-  onLogAmrap: (reps: number) => void
+  onLogSet: (setIndex: number, reps: number | null) => void
   onToggleWarmup: (warmupIndex: number, completed: boolean) => void
 }
 
 export function ExerciseCard({
   exercise,
   lockedSetIndex,
-  onMarkSet,
-  onLogAmrap,
+  onLogSet,
   onToggleWarmup,
 }: ExerciseCardProps) {
   const { data } = useApp()
   const [editing, setEditing] = useState(false)
   const lift = resolveLift(data.lifts, exercise.liftId)
   const spec = stageSpec(exercise.tier, exercise.stage)
-  const logged = exercise.sets.filter((set) => set.success !== null).length
+  const logged = exercise.sets.filter(isSetLogged).length
   const warmupsDone = exercise.warmups.filter((warmup) => warmup.completed).length
   // Sets are logged in order: everything after the first open set stays locked.
-  const firstOpen = exercise.sets.findIndex((set) => set.success === null)
+  const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
   const complete = firstOpen === -1
-  const missed = exercise.sets.some((set) => set.success === false)
+  // The stage is judged on total reps, so the lift only passes once the sum clears.
+  const passed = exerciseSucceeded(exercise)
+  const reps = { logged: loggedReps(exercise.sets), target: stageRepsTarget(exercise.sets) }
   const outcome = complete
     ? applyProgression(
         exercise.liftId,
         exercise.tier,
         { weight: exercise.weight, stage: exercise.stage },
-        exerciseSucceeded(exercise),
+        passed,
       )
     : null
   const preview = outcome ? describeOutcome(outcome) : null
@@ -66,16 +67,16 @@ export function ExerciseCard({
           </span>
         </span>
         <span
-          className={`exercise-count ${complete ? (missed ? 'is-missed' : 'is-done') : ''}`}
+          className={`exercise-count ${complete ? (passed ? 'is-done' : 'is-missed') : ''}`}
           aria-label={
             complete
-              ? missed
-                ? `All ${exercise.sets.length} sets logged, at least one missed`
-                : `All ${exercise.sets.length} sets hit`
+              ? passed
+                ? `All ${reps.target} reps hit`
+                : `All sets logged, ${reps.target - reps.logged} reps short of ${reps.target}`
               : `${logged} of ${exercise.sets.length} sets logged`
           }
         >
-          {complete ? (missed ? '✗' : '✓') : `${logged}/${exercise.sets.length}`}
+          {complete ? (passed ? '✓' : '✗') : `${logged}/${exercise.sets.length}`}
         </span>
         <button
           type="button"
@@ -119,13 +120,17 @@ export function ExerciseCard({
             </span>
             <span className="progress-chips">
               {exercise.sets.map((set, index) => {
-                const state = set.success === null ? 'open' : set.success ? 'ok' : 'miss'
+                const state = set.reps === null ? 'open' : setHitTarget(set) ? 'ok' : 'short'
                 const target = `${set.target}${set.amrap ? '+' : ''} reps`
                 const result =
-                  set.success === null
+                  set.reps === null
                     ? 'not logged'
-                    : `${set.success ? 'hit' : 'missed'}${
-                        set.amrap && set.reps !== null ? ` at ${set.reps} reps` : ''
+                    : `${set.reps} reps${
+                        set.reps >= set.target
+                          ? set.reps > set.target && !set.amrap
+                            ? ' (extra)'
+                            : ''
+                          : ` (${set.target - set.reps} short)`
                       }`
                 return (
                   <span
@@ -135,14 +140,24 @@ export function ExerciseCard({
                   >
                     {index + 1}
                     {set.amrap ? '+' : ''}
-                    {set.amrap && set.reps !== null && (
-                      <small className="set-pill-reps">{set.reps}</small>
-                    )}
-                    {set.success === true && <CheckIcon />}
-                    {set.success === false && <XIcon />}
+                    {set.reps !== null && <small className="set-pill-reps">{set.reps}</small>}
                   </span>
                 )
               })}
+            </span>
+          </div>
+
+          <div className="progress-row">
+            <span className="progress-label">Reps</span>
+            <span className="progress-count">
+              {reps.logged}/{reps.target}
+            </span>
+            <span className="progress-note">
+              {complete
+                ? passed
+                  ? 'stage hit'
+                  : `${reps.target - reps.logged} short`
+                : 'stage total'}
             </span>
           </div>
         </div>
@@ -162,8 +177,7 @@ export function ExerciseCard({
             exercise={exercise}
             lockedSetIndex={lockedSetIndex}
             onClose={() => setEditing(false)}
-            onMarkSet={onMarkSet}
-            onLogAmrap={onLogAmrap}
+            onLogSet={onLogSet}
             onToggleWarmup={onToggleWarmup}
           />,
           document.body,

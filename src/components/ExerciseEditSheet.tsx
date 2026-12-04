@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { resolveLift, schemeLabel, stageSpec } from '../domain/program'
-import { isSetLocked } from '../domain/session'
+import { isSetLocked, isSetLogged, loggedReps, repsToCatchUp, stageRepsTarget } from '../domain/session'
 import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
@@ -13,8 +13,7 @@ interface ExerciseEditSheetProps {
   /** Index of the set rest is currently holding back in this lift, if any. */
   lockedSetIndex: number | null
   onClose: () => void
-  onMarkSet: (setIndex: number, success: boolean | null) => void
-  onLogAmrap: (reps: number) => void
+  onLogSet: (setIndex: number, reps: number | null) => void
   onToggleWarmup: (warmupIndex: number, completed: boolean) => void
 }
 
@@ -23,14 +22,14 @@ export function ExerciseEditSheet({
   exercise,
   lockedSetIndex,
   onClose,
-  onMarkSet,
-  onLogAmrap,
+  onLogSet,
   onToggleWarmup,
 }: ExerciseEditSheetProps) {
   const { data } = useApp()
   const lift = resolveLift(data.lifts, exercise.liftId)
   const spec = stageSpec(exercise.tier, exercise.stage)
-  const firstOpen = exercise.sets.findIndex((set) => set.success === null)
+  const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
+  const totals = { logged: loggedReps(exercise.sets), target: stageRepsTarget(exercise.sets) }
   const titleId = `edit-${exercise.liftId}-${exercise.tier}`
 
   useEffect(() => {
@@ -92,9 +91,10 @@ export function ExerciseEditSheet({
               e1rm={exercise.e1rm}
               locked={isSetLocked(exercise.sets, index) || index === lockedSetIndex}
               waitingOn={firstOpen === -1 ? null : firstOpen + 1}
+              need={repsToCatchUp(exercise.sets, index)}
+              totals={totals}
               resting={index === lockedSetIndex}
-              onMark={(success) => onMarkSet(index, success)}
-              onLogAmrap={onLogAmrap}
+              onLog={(reps) => onLogSet(index, reps)}
             />
           ))}
         </ul>

@@ -40,9 +40,8 @@ export interface TrackState {
 
 export interface SetRecord {
   target: number
-  /** Reps performed. For AMRAP sets this is the recorded count, otherwise null when missed. */
+  /** Reps performed. null until the set is logged; the AMRAP may exceed the target. */
   reps: number | null
-  success: boolean | null
   amrap: boolean
 }
 

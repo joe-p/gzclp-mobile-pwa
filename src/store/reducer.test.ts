@@ -23,15 +23,10 @@ function logExercise(state: AppData, index: number, success: boolean): AppData {
   if (!exercise) throw new Error('exercise missing')
 
   exercise.sets.forEach((set, setIndex) => {
-    if (set.amrap) {
-      state = reducer(state, {
-        type: 'recordAmrap',
-        exerciseIndex: index,
-        reps: success ? set.target + 2 : Math.max(0, set.target - 1),
-      })
-    } else {
-      state = reducer(state, { type: 'recordSet', exerciseIndex: index, setIndex, success })
-    }
+    // A clean lift hits every target, with a couple of extra AMRAP reps. A
+    // missed lift falls short of the stage total on every set.
+    const reps = success ? (set.amrap ? set.target + 2 : set.target) : Math.max(0, set.target - 1)
+    state = reducer(state, { type: 'recordSet', exerciseIndex: index, setIndex, reps })
   })
   return state
 }
@@ -56,7 +51,7 @@ describe('reducer session lifecycle', () => {
     })
 
     expect(state.activeSession?.exercises[0].warmups[0].completed).toBe(true)
-    expect(state.activeSession?.exercises[0].sets.every((set) => set.success === null)).toBe(true)
+    expect(state.activeSession?.exercises[0].sets.every((set) => set.reps === null)).toBe(true)
     expect(state.activeSession?.exerciseIndex).toBe(0)
 
     state = reducer(state, {
@@ -86,7 +81,21 @@ describe('reducer session lifecycle', () => {
     expect(squat.e1rm).toBe(158)
   })
 
-  it('demotes a lift when any set is missed', () => {
+  it('adds weight when the AMRAP catches up reps missed earlier', () => {
+    let state = setup()
+    // T1 squat is 5x3: two sets come up short, but 2 + 3 + 3 + 3 + 4 = 15.
+    ;[2, 3, 3, 3, 4].forEach((reps, setIndex) => {
+      state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex, reps })
+    })
+    state = logExercise(state, 1, true)
+    state = logExercise(state, 2, true)
+    state = reducer(state, { type: 'finishSession' })
+
+    expect(state.sessions[0].exercises[0].outcome?.action).toBe('increase')
+    expect(state.tracks['squat:T1']).toEqual({ weight: 145, stage: 0 })
+  })
+
+  it('demotes a lift when the stage total falls short', () => {
     let state = setup()
     state = logExercise(state, 0, false)
     state = logExercise(state, 1, true)
@@ -106,13 +115,24 @@ describe('reducer session lifecycle', () => {
     let state = setup()
     const first = state.activeSession?.exercises[0]
     if (!first) throw new Error('exercise missing')
+    const lastIndex = first.sets.length - 1
 
     first.sets.slice(0, -1).forEach((_, setIndex) => {
-      state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex, success: true })
+      state = reducer(state, {
+        type: 'recordSet',
+        exerciseIndex: 0,
+        setIndex,
+        reps: first.sets[setIndex].target,
+      })
       expect(state.activeSession?.exerciseIndex).toBe(0)
     })
 
-    state = reducer(state, { type: 'recordAmrap', exerciseIndex: 0, reps: first.sets[first.sets.length - 1].target })
+    state = reducer(state, {
+      type: 'recordSet',
+      exerciseIndex: 0,
+      setIndex: lastIndex,
+      reps: first.sets[lastIndex].target,
+    })
     expect(state.activeSession?.exerciseIndex).toBe(1)
   })
 
@@ -123,11 +143,21 @@ describe('reducer session lifecycle', () => {
     const lastIndex = first.sets.length - 1
 
     first.sets.slice(0, lastIndex).forEach((_, setIndex) => {
-      state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex, success: true })
+      state = reducer(state, {
+        type: 'recordSet',
+        exerciseIndex: 0,
+        setIndex,
+        reps: first.sets[setIndex].target,
+      })
     })
     expect(state.activeSession?.exerciseIndex).toBe(0)
 
-    state = reducer(state, { type: 'recordAmrap', exerciseIndex: 0, reps: first.sets[lastIndex].target + 1 })
+    state = reducer(state, {
+      type: 'recordSet',
+      exerciseIndex: 0,
+      setIndex: lastIndex,
+      reps: first.sets[lastIndex].target + 1,
+    })
     expect(state.activeSession?.exerciseIndex).toBe(1)
   })
 
@@ -139,13 +169,14 @@ describe('reducer session lifecycle', () => {
 
   it('ignores a set logged before the sets above it', () => {
     const state = setup()
-    const next = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 2, success: true })
+    const next = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 2, reps: 3 })
     expect(next).toBe(state)
 
-    const afterFirst = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 0, success: true })
+    const afterFirst = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 0, reps: 3 })
     const stillLocked = reducer(afterFirst, {
-      type: 'recordAmrap',
+      type: 'recordSet',
       exerciseIndex: 0,
+      setIndex: 4,
       reps: 5,
     })
     expect(stillLocked).toBe(afterFirst)
@@ -157,7 +188,12 @@ describe('reducer session lifecycle', () => {
     expect(state.activeSession?.exerciseIndex).toBe(1)
 
     state = reducer(state, { type: 'showExercise', index: 0 })
-    state = reducer(state, { type: 'recordAmrap', exerciseIndex: 0, reps: 2 })
+    state = reducer(state, {
+      type: 'recordSet',
+      exerciseIndex: 0,
+      setIndex: (state.activeSession?.exercises[0].sets.length ?? 1) - 1,
+      reps: 2,
+    })
     expect(state.activeSession?.exerciseIndex).toBe(0)
   })
 
@@ -173,13 +209,13 @@ describe('reducer session lifecycle', () => {
 
   it('saves a partial session without changing unfinished lifts', () => {
     let state = setup()
-    state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 0, success: true })
+    state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 0, reps: 3 })
     state = reducer(state, { type: 'finishSession' })
 
     expect(state.sessions).toHaveLength(1)
     expect(state.tracks['squat:T1']).toEqual({ weight: 135, stage: 0 })
     expect(state.sessions[0].exercises[0].outcome).toBeNull()
-    expect(state.sessions[0].exercises[0].sets[1].success).toBeNull()
+    expect(state.sessions[0].exercises[0].sets[1].reps).toBeNull()
   })
 
   it('refuses to finish a session with nothing logged', () => {
@@ -189,7 +225,7 @@ describe('reducer session lifecycle', () => {
 
   it('discards the active session without logging it', () => {
     let state = setup()
-    state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 0, success: true })
+    state = reducer(state, { type: 'recordSet', exerciseIndex: 0, setIndex: 0, reps: 3 })
     state = reducer(state, { type: 'discardSession' })
     expect(state.activeSession).toBeNull()
     expect(state.sessions).toHaveLength(0)

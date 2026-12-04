@@ -4,21 +4,23 @@ import { epley1rm } from './onerm'
 import { incrementFor, stageSpec, trackKey } from './program'
 import type { ExerciseRecord, SetRecord, Tier } from './types'
 
-function makeRecord(tier: Tier, weight: number, results: (boolean | null)[]): ExerciseRecord {
-  const sets: SetRecord[] = results.map((success, index) => ({
+function makeRecord(tier: Tier, weight: number, reps: (number | null)[]): ExerciseRecord {
+  const sets: SetRecord[] = reps.map((count, index) => ({
     target: 3,
-    reps: success === true ? 3 : null,
-    success,
-    amrap: index === results.length - 1,
+    reps: count,
+    amrap: index === reps.length - 1,
   }))
   return { liftId: 'squat', tier, weight, stage: 0, warmups: [], sets, e1rm: null, outcome: null }
 }
 
 describe('exerciseSucceeded', () => {
-  it('requires every set to be logged and successful', () => {
-    expect(exerciseSucceeded(makeRecord('T1', 135, [true, true, true]))).toBe(true)
-    expect(exerciseSucceeded(makeRecord('T1', 135, [true, false, true]))).toBe(false)
-    expect(exerciseSucceeded(makeRecord('T1', 135, [true, null, true]))).toBe(false)
+  it('requires every set to be logged and the stage total to be met', () => {
+    expect(exerciseSucceeded(makeRecord('T1', 135, [3, 3, 3]))).toBe(true)
+    // A short set is covered by extra AMRAP reps: 2 + 3 + 4 = 9.
+    expect(exerciseSucceeded(makeRecord('T1', 135, [2, 3, 4]))).toBe(true)
+    // Missing reps anywhere else still falls short of the stage total.
+    expect(exerciseSucceeded(makeRecord('T1', 135, [3, 2, 3]))).toBe(false)
+    expect(exerciseSucceeded(makeRecord('T1', 135, [3, null, 3]))).toBe(false)
     expect(exerciseSucceeded(makeRecord('T1', 135, []))).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { setHitTarget } from '../domain/session'
 import type { SetRecord } from '../domain/types'
-import { CheckIcon, XIcon } from './icons'
 
 interface SetRowProps {
   index: number
@@ -10,46 +10,49 @@ interface SetRowProps {
   locked: boolean
   /** 1-based number of the first set without a result, for the lock hint. */
   waitingOn: number | null
+  /** Reps this set needs for the stage total to clear, given the other sets. */
+  need: number
+  /** Reps logged across the lift so far, and the stage's total rep target. */
+  totals: { logged: number; target: number }
   /** True while this set is the next one up but rest is still running. */
   resting?: boolean
-  onMark: (success: boolean | null) => void
-  onLogAmrap: (reps: number) => void
+  onLog: (reps: number | null) => void
 }
 
+/**
+ * One work set. Every set records reps, because GZCLP judges a stage by the
+ * total reps across all sets: a set that comes up short is made up by a larger
+ * AMRAP rather than failing the lift on its own.
+ */
 export function SetRow({
   index,
   set,
   e1rm,
   locked,
   waitingOn,
+  need,
+  totals,
   resting = false,
-  onMark,
-  onLogAmrap,
+  onLog,
 }: SetRowProps) {
   // Local draft while stepper editing; falls back to the logged value.
   const [draft, setDraft] = useState<number | null>(null)
-  const reps = draft ?? set.reps ?? set.target
+  const logged = set.reps !== null
+  // The AMRAP defaults to whatever catches up the sets that came up short.
+  const defaultReps = set.amrap ? Math.max(set.target, need) : set.target
+  const reps = draft ?? set.reps ?? defaultReps
   const number = index + 1
-  const logged = set.success !== null
   const lockHint = resting
     ? 'Rest first'
     : waitingOn === null
       ? 'Not yet'
       : `Log set ${waitingOn} first`
+  // Reps the earlier sets lost, which only the closing AMRAP can make up.
+  const catchUp = set.amrap ? Math.max(0, need - set.target) : 0
+  const short = Math.max(0, totals.target - totals.logged)
+  const passed = totals.logged >= totals.target
 
   const bump = (delta: number) => setDraft(Math.max(0, Math.min(99, reps + delta)))
-
-  /** Rewriting a set that already holds a result always asks first. */
-  const confirmRewrite = (message: string) => !logged || window.confirm(message)
-
-  const mark = (success: boolean | null) => {
-    const from = set.success ? 'a hit' : 'a miss'
-    const message =
-      success === null
-        ? `Clear set ${number}? It is already logged as ${from}.`
-        : `Overwrite set ${number}? It is already logged as ${from} and will become a ${success ? 'hit' : 'miss'}.`
-    if (confirmRewrite(message)) onMark(success)
-  }
 
   const log = () => {
     // Re-logging the same rep count is not a change, so no confirmation.
@@ -62,106 +65,99 @@ export function SetRow({
     ) {
       return
     }
-    onLogAmrap(reps)
+    onLog(reps)
     setDraft(null)
   }
 
-  if (set.amrap) {
-    return (
-      <li
-        className={`set-row set-amrap ${locked ? 'is-locked' : ''} ${set.success === null ? '' : set.success ? 'is-ok' : 'is-miss'}`}
-      >
-        <div className="set-line">
-          <span className="set-label">
-            Set {number} <em>AMRAP</em>
-          </span>
-          <span className="set-target">{set.target}+ reps</span>
-        </div>
-
-        <div className="amrap-controls">
-          <div className="stepper">
-            <button
-              type="button"
-              onClick={() => bump(-1)}
-              aria-label="Decrease reps"
-              disabled={locked}
-            >
-              −
-            </button>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={reps}
-              aria-label={`AMRAP reps for set ${number}`}
-              disabled={locked}
-              onFocus={(event) => event.currentTarget.select()}
-              onChange={(event) => {
-                const parsed = Number(event.target.value.replace(/[^0-9]/g, ''))
-                setDraft(Number.isFinite(parsed) ? Math.min(99, parsed) : 0)
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => bump(1)}
-              aria-label="Increase reps"
-              disabled={locked}
-            >
-              +
-            </button>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost log-btn"
-            onClick={log}
-            disabled={locked}
-          >
-            {logged ? 'Update' : 'Log'}
-          </button>
-        </div>
-
-        {locked && <span className="set-lock">{lockHint}</span>}
-
-        {set.success !== null && (
-          <div className={`amrap-note ${set.success ? 'ok' : 'miss'}`}>
-            <span>{set.success ? `Target hit · ${set.reps} reps` : `Short of ${set.target} · ${set.reps} reps`}</span>
-            {e1rm !== null && <span className="e1rm">e1RM {e1rm} lb</span>}
-          </div>
-        )}
-      </li>
-    )
+  const clear = () => {
+    onLog(null)
+    setDraft(null)
   }
+
+  const stateClass = !logged ? '' : setHitTarget(set) ? 'is-ok' : 'is-short'
 
   return (
     <li
-      className={`set-row ${locked ? 'is-locked' : ''} ${set.success === null ? '' : set.success ? 'is-ok' : 'is-miss'}`}
+      className={`set-row ${set.amrap ? 'set-amrap' : ''} ${locked ? 'is-locked' : ''} ${stateClass}`}
     >
       <div className="set-line">
-        <span className="set-label">Set {number}</span>
-        <span className="set-target">{set.target} reps</span>
+        <span className="set-label">
+          Set {number} {set.amrap && <em>AMRAP</em>}
+        </span>
+        <span className="set-target">
+          {set.amrap ? `${set.target}+ reps` : `${set.target} reps`}
+        </span>
         {locked && <span className="set-lock">{lockHint}</span>}
       </div>
+
       <div className="set-actions">
-        <button
-          type="button"
-          className={`mark ok ${set.success === true ? 'is-active' : ''}`}
-          aria-label={`Set ${number} succeeded`}
-          aria-pressed={set.success === true}
-          disabled={locked}
-          onClick={() => mark(set.success === true ? null : true)}
-        >
-          <CheckIcon />
+        <div className="stepper">
+          <button
+            type="button"
+            onClick={() => bump(-1)}
+            aria-label="Decrease reps"
+            disabled={locked}
+          >
+            −
+          </button>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={reps}
+            aria-label={`Reps for set ${number}`}
+            disabled={locked}
+            onFocus={(event) => event.currentTarget.select()}
+            onChange={(event) => {
+              const parsed = Number(event.target.value.replace(/[^0-9]/g, ''))
+              setDraft(Number.isFinite(parsed) ? Math.min(99, parsed) : 0)
+            }}
+          />
+          <button type="button" onClick={() => bump(1)} aria-label="Increase reps" disabled={locked}>
+            +
+          </button>
+        </div>
+        <button type="button" className="btn btn-ghost log-btn" onClick={log} disabled={locked}>
+          {logged ? 'Update' : 'Log'}
         </button>
-        <button
-          type="button"
-          className={`mark miss ${set.success === false ? 'is-active' : ''}`}
-          aria-label={`Set ${number} failed`}
-          aria-pressed={set.success === false}
-          disabled={locked}
-          onClick={() => mark(set.success === false ? null : false)}
-        >
-          <XIcon />
-        </button>
+        {logged && !locked && (
+          <button type="button" className="text-btn set-clear" onClick={clear}>
+            Clear
+          </button>
+        )}
       </div>
+
+      {catchUp > 0 && !logged && !locked && (
+        <span className="set-catchup">
+          {catchUp} rep{catchUp === 1 ? '' : 's'} short so far — hit {need} to make {totals.target}
+        </span>
+      )}
+
+      {logged && (
+        <div
+          className={`set-note ${
+            setHitTarget(set) ? 'ok' : set.amrap ? 'miss' : 'short'
+          }`}
+        >
+          {set.amrap ? (
+            <span>
+              Total {totals.logged}/{totals.target} reps
+              {passed ? ' · stage hit' : ` · ${short} short`}
+            </span>
+          ) : setHitTarget(set) ? (
+            <span>
+              {set.reps} reps
+              {set.reps !== null && set.reps > set.target
+                ? ` · ${set.reps - set.target} extra`
+                : ''}
+            </span>
+          ) : (
+            <span>
+              {set.reps} reps · {set.target - (set.reps ?? 0)} short — make it up on the AMRAP
+            </span>
+          )}
+          {set.amrap && e1rm !== null && <span className="e1rm">e1RM {e1rm} lb</span>}
+        </div>
+      )}
     </li>
   )
 }
