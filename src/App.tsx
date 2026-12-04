@@ -5,7 +5,6 @@ import type { Tab } from './components/BottomNav'
 import { HistoryScreen } from './components/HistoryScreen'
 import { Onboarding } from './components/Onboarding'
 import { OverviewScreen } from './components/OverviewScreen'
-import { SessionFooter } from './components/SessionFooter'
 import { SessionScreen } from './components/SessionScreen'
 import { SettingsScreen } from './components/SettingsScreen'
 import { StartSessionCard } from './components/StartSessionCard'
@@ -94,7 +93,6 @@ function Shell() {
       </main>
 
       <div className="dock">
-        {tab === 'workout' && data.activeSession && <SessionFooter />}
         <BottomNav tab={tab} onChange={setTab} />
       </div>
 

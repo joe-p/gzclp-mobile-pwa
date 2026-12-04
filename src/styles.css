@@ -456,6 +456,11 @@ button {
   color: var(--miss);
 }
 
+.text-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .chip-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1426,51 +1431,6 @@ button {
 .next-detail {
   font-size: 0.72rem;
   color: var(--muted);
-}
-
-/* ---------- session footer ---------- */
-
-.session-footer {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 540px;
-  margin: 0 auto;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.session-footer-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.session-footer-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.progress-track {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), #9be22f);
-  transition: width 0.2s ease;
-}
-
-.session-footer .btn {
-  min-height: 44px;
-  padding: 0 18px;
 }
 
 /* ---------- rest timer ---------- */

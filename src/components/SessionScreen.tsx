@@ -1,5 +1,11 @@
 import { programDays } from '../domain/program'
-import { finishesWarmupRamp, isSetLogged, nextOpenSet } from '../domain/session'
+import {
+  finishesWarmupRamp,
+  isSessionComplete,
+  isSetLogged,
+  nextOpenSet,
+  sessionProgress,
+} from '../domain/session'
 import type { Tier } from '../domain/types'
 import { useApp } from '../store/context'
 import { ExerciseCard } from './ExerciseCard'
@@ -20,6 +26,21 @@ export function SessionScreen({ onSetLogged, resting }: SessionScreenProps) {
   const next = resting ? nextOpenSet(session) : null
   const days = programDays(data.t3ByDay)
   const day = days.find((item) => item.id === session.dayId) ?? days[0]
+
+  const { logged, total } = sessionProgress(session)
+  const complete = isSessionComplete(session)
+  const remaining = total - logged
+
+  const finish = () => {
+    if (!complete) {
+      const plural = remaining === 1 ? 'set' : 'sets'
+      const confirmed = window.confirm(
+        `${remaining} ${plural} not logged. Finish anyway? Unfinished lifts keep their current weight.`,
+      )
+      if (!confirmed) return
+    }
+    dispatch({ type: 'finishSession' })
+  }
 
   const discard = () => {
     if (window.confirm('Discard this workout? Everything logged in this session will be lost.')) {
@@ -66,6 +87,9 @@ export function SessionScreen({ onSetLogged, resting }: SessionScreenProps) {
         />
       ))}
 
+      <button type="button" className="text-btn" disabled={logged === 0} onClick={finish}>
+        {complete ? 'Finish workout' : 'Finish early'}
+      </button>
       <button type="button" className="text-btn danger" onClick={discard}>
         Discard workout
       </button>
