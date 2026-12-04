@@ -333,8 +333,8 @@ export function SettingsScreen() {
       <section className="card">
         <h2 className="card-title">Rest timer</h2>
         <p className="muted small">
-          Starts automatically when you log a set. Skip unlocks at the minimum; the bar warns once
-          you pass the maximum.
+          Starts automatically when you log a set. You can skip any time; ending rest before the
+          minimum asks you to confirm. The bar warns once you pass the maximum.
         </p>
         <RestTierPicker
           value={data.settings.restByTier}

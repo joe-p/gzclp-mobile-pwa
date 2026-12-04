@@ -94,8 +94,8 @@ export function Onboarding() {
         <section className="card">
           <h2 className="card-title">Rest timer</h2>
           <p className="muted small">
-            Starts automatically when you log a set. You can skip once the minimum hits; the bar
-            warns when you pass the maximum.
+            Starts automatically when you log a set. Skipping early is fine, but it asks you to
+            confirm; the bar warns when you pass the maximum.
           </p>
           <RestTierPicker value={restByTier} onChange={setRest} />
         </section>

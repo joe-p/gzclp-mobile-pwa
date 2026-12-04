@@ -76,7 +76,7 @@ export function RestTierPicker({ value, onChange }: RestTierPickerProps) {
               <DurationStepper label="Max" value={range.max} onChange={setMax} />
             </div>
             <p className="rest-tier-hint">
-              Skip unlocks at {formatDuration(range.min)} · warning at {formatDuration(range.max)}
+              Ready at {formatDuration(range.min)} · warning at {formatDuration(range.max)}
             </p>
           </div>
         )

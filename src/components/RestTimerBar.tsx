@@ -56,6 +56,20 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
     vibrate(status.phase === 'max' ? [160, 80, 160] : 80)
   }, [status.phase, haptics])
 
+  const skip = () => {
+    // Skipping ahead of the minimum is allowed, but it means resting short, so
+    // it costs a confirmation rather than being a one-tap accident.
+    if (
+      blocked &&
+      !window.confirm(
+        `End rest ${formatDuration(status.toMin)} early? The minimum is ${formatDuration(min)}.`,
+      )
+    ) {
+      return
+    }
+    onDismiss()
+  }
+
   return (
     <div className={`rest-bar is-${status.phase}`} role="status" aria-live="polite">
       <div className="rest-fill" style={{ width: `${status.progress * 100}%` }} />
@@ -74,9 +88,8 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
         <button
           type="button"
           className="chip-btn"
-          onClick={onDismiss}
-          disabled={blocked}
-          title={blocked ? `Skip unlocks in ${formatDuration(status.toMin)}` : undefined}
+          onClick={skip}
+          title={blocked ? `Rest short — ${formatDuration(status.toMin)} left` : undefined}
         >
           {blocked ? 'Skip' : 'Done'}
         </button>
