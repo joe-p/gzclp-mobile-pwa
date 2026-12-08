@@ -17,6 +17,12 @@ linear progression program. Built to be used one-handed between sets.
   came up short is made up on the AMRAP — the AMRAP row shows the catch-up count it needs.
 - **AMRAP on the last set** of every lift, with an Epley e1RM estimate for T1/T2. Settings shows
   each T1/T2 lift's current e1RM from its working weight and stage rep target.
+- **Optional strength levels.** Add sex, bodyweight, and age and each main lift is rated from
+  Beginner to Elite using [Symmetric Strength](https://symmetricstrength.com/standards)'s
+  bodyweight-ratio tables, with the gap to the next level. Levels appear on each T1/T2 lift in the
+  workout previews (Overview and the up-next card), in Settings, and as a badge in the post-workout
+  summary. They are reference points for strength athletes, not population percentiles; lat pulldown
+  and T3 accessories are not rated.
 - **Automatic progression**:
   - Hit the stage's total reps (a short set is covered by extra AMRAP reps) → add 5 lb (upper body)
     or 10 lb (lower body).

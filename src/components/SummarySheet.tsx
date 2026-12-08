@@ -1,8 +1,10 @@
 import { describeOutcome } from '../domain/progression'
 import { programDays, resolveLift, schemeLabel, stageSpec } from '../domain/program'
+import { levelForLift } from '../domain/standards'
 import type { SessionRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
+import { LevelBadge } from './StrengthStandards'
 
 export function SummarySheet({ session }: { session: SessionRecord }) {
   const { data, dispatch } = useApp()
@@ -28,11 +30,13 @@ export function SummarySheet({ session }: { session: SessionRecord }) {
             const lift = resolveLift(data.lifts, exercise.liftId)
             const spec = stageSpec(exercise.tier, exercise.stage)
             const description = exercise.outcome ? describeOutcome(exercise.outcome) : null
+            const level = levelForLift(exercise.liftId, exercise.e1rm, data.settings.profile)
             return (
               <li key={`${exercise.liftId}:${exercise.tier}`} className="summary-row">
                 <div className="summary-head">
                   <span className={`tier-dot tier-${exercise.tier.toLowerCase()}`}>{exercise.tier}</span>
                   <span className="summary-name">{lift.name}</span>
+                  {level && <LevelBadge level={level.level} />}
                   <span className="muted small">
                     {schemeLabel(spec.sets, spec.reps)} · {formatWeight(exercise.weight)} lb
                   </span>

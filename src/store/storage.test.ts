@@ -87,6 +87,38 @@ describe('migrate', () => {
     expect(data?.settings.plates.plates.find((plate) => plate.size === 45)?.pairs).toBe(2)
   })
 
+  it('keeps a valid strength profile and drops malformed ones', () => {
+    const data = migrate({
+      version: 8,
+      settings: { setupComplete: true, profile: { sex: 'female', bodyweight: 140, age: 31 } },
+      tracks: {},
+    })
+    expect(data?.settings.profile).toEqual({ sex: 'female', bodyweight: 140, age: 31 })
+
+    const incomplete = migrate({
+      version: 8,
+      settings: { setupComplete: true, profile: { sex: 'female', bodyweight: 140 } },
+      tracks: {},
+    })
+    expect(incomplete?.settings.profile).toBeNull()
+
+    const wrongType = migrate({
+      version: 8,
+      settings: { setupComplete: true, profile: 'female' },
+      tracks: {},
+    })
+    expect(wrongType?.settings.profile).toBeNull()
+  })
+
+  it('clamps an out-of-range strength profile on import', () => {
+    const data = migrate({
+      version: 9,
+      settings: { setupComplete: true, profile: { sex: 'male', bodyweight: 10, age: 500 } },
+      tracks: {},
+    })
+    expect(data?.settings.profile).toEqual({ sex: 'male', bodyweight: 50, age: 120 })
+  })
+
   it('reads a custom plate inventory and keeps custom sizes', () => {
     const initial = createInitialData()
     const data = migrate({

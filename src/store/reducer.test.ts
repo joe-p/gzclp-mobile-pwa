@@ -512,3 +512,46 @@ describe('reducer rest ranges', () => {
     })
   })
 })
+
+describe('reducer strength profile', () => {
+  it('saves a profile during onboarding and normalizes later edits', () => {
+    let state = createInitialData()
+    const weights = Object.fromEntries(
+      Object.entries(state.tracks).map(([key, track]) => [key, track.weight]),
+    ) as Record<TrackKey, number>
+
+    state = reducer(state, {
+      type: 'saveSetup',
+      weights,
+      restByTier: state.settings.restByTier,
+      plates: state.settings.plates,
+      profile: { sex: 'male', bodyweight: 180, age: 30 },
+    })
+    expect(state.settings.profile).toEqual({ sex: 'male', bodyweight: 180, age: 30 })
+
+    state = reducer(state, {
+      type: 'updateSettings',
+      patch: { profile: { sex: 'female', bodyweight: 5000, age: 5 } },
+    })
+    expect(state.settings.profile).toEqual({ sex: 'female', bodyweight: 1000, age: 13 })
+
+    state = reducer(state, { type: 'updateSettings', patch: { profile: null } })
+    expect(state.settings.profile).toBeNull()
+  })
+
+  it('keeps the current profile when setup runs without one', () => {
+    let state = createInitialData()
+    state = reducer(state, { type: 'updateSettings', patch: { profile: { sex: 'male', bodyweight: 180, age: 30 } } })
+    const weights = Object.fromEntries(
+      Object.entries(state.tracks).map(([key, track]) => [key, track.weight]),
+    ) as Record<TrackKey, number>
+
+    state = reducer(state, {
+      type: 'saveSetup',
+      weights,
+      restByTier: state.settings.restByTier,
+      plates: state.settings.plates,
+    })
+    expect(state.settings.profile).toEqual({ sex: 'male', bodyweight: 180, age: 30 })
+  })
+})

@@ -31,6 +31,7 @@ import type {
 } from '../domain/types'
 import { clampRestSeconds, normalizeRestRange } from '../domain/rest'
 import { clampReps } from '../domain/session'
+import { normalizeProfile } from '../domain/standards'
 import { minWeightForTier, sanitizeWeight } from '../domain/units'
 import { warmupRecords } from '../domain/warmup'
 import { cloneRestByTier, createInitialData, DATA_VERSION, DEFAULT_REST_BY_TIER } from './defaults'
@@ -348,6 +349,7 @@ export function migrate(raw: unknown): AppData | null {
     plates: readPlateInventory(rawSettings.plates),
     setupComplete: rawSettings.setupComplete === true,
     haptics: rawSettings.haptics !== false,
+    profile: normalizeProfile(rawSettings.profile),
   }
 
   const sessions = Array.isArray(raw.sessions)

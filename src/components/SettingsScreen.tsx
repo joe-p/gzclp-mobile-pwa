@@ -17,6 +17,7 @@ import { MoveButtons, WeightRow } from './TrackWeightList'
 import { DownloadIcon, LinkIcon, TrashIcon, UploadIcon } from './icons'
 import { PlateInventoryEditor } from './PlateInventoryEditor'
 import { RestTierPicker } from './RestTierPicker'
+import { StrengthLevelsCard } from './StrengthStandards'
 import { WeightInput } from './WeightInput'
 
 /** One lift's T1 and T2 working weights, side by side. */
@@ -301,6 +302,8 @@ export function SettingsScreen() {
         <T3LibraryList />
         <AddT3Form />
       </section>
+
+      <StrengthLevelsCard />
 
       <section className="card">
         <h2 className="card-title">Days</h2>

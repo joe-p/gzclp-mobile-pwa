@@ -114,11 +114,24 @@ export interface PlateInventory {
   plates: PlateStack[]
 }
 
+export type Sex = 'male' | 'female'
+
+/** Only used to rate lifts against strength standards; never required to train. */
+export interface LifterProfile {
+  sex: Sex
+  /** Bodyweight in pounds. */
+  bodyweight: number
+  /** Years. Drives the 40+/50+/60+ standard adjustment. */
+  age: number
+}
+
 export interface Settings {
   restByTier: RestByTier
   plates: PlateInventory
   setupComplete: boolean
   haptics: boolean
+  /** Null until the lifter opts in to strength standards. */
+  profile: LifterProfile | null
 }
 
 export type T3ByDay = Record<DayId, LiftId[]>

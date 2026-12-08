@@ -20,6 +20,7 @@ import {
   recordWarmupResult,
   sessionProgress,
 } from '../domain/session'
+import { normalizeProfile } from '../domain/standards'
 import type {
   ActiveSession,
   AppData,
@@ -27,6 +28,7 @@ import type {
   ExerciseRecord,
   LiftDefinition,
   LiftId,
+  LifterProfile,
   PlateInventory,
   RestByTier,
   SessionRecord,
@@ -42,6 +44,7 @@ export type Action =
       weights: Record<TrackKey, number>
       restByTier: RestByTier
       plates: PlateInventory
+      profile?: LifterProfile | null
     }
   | { type: 'startSession' }
   | { type: 'selectDay'; dayIndex: number }
@@ -121,6 +124,7 @@ export function reducer(state: AppData, action: Action): AppData {
           setupComplete: true,
           restByTier: normalizeRestByTier(action.restByTier),
           plates: normalizePlateInventory(action.plates),
+          profile: normalizeProfile(action.profile ?? state.settings.profile),
         },
       }
     }
@@ -224,6 +228,7 @@ export function reducer(state: AppData, action: Action): AppData {
           ...settings,
           restByTier: normalizeRestByTier(settings.restByTier ?? state.settings.restByTier),
           plates: normalizePlateInventory(settings.plates ?? state.settings.plates),
+          profile: normalizeProfile(settings.profile),
         },
       }
     }

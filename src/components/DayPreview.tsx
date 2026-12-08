@@ -1,9 +1,12 @@
+import { e1rmForStage, weightFor1rm } from '../domain/onerm'
 import { resolveLift, schemeLabel, stageSpec, trackKey } from '../domain/program'
+import { levelForLift } from '../domain/standards'
 import type { ProgramDay } from '../domain/types'
-import { formatWeight } from '../domain/units'
+import { formatWeight, roundUpToIncrement } from '../domain/units'
 import { warmupSets } from '../domain/warmup'
 import { useApp } from '../store/context'
 import { PlateChips } from './PlateChips'
+import { LevelBadge } from './StrengthStandards'
 
 interface DayPreviewProps {
   day: ProgramDay
@@ -25,6 +28,10 @@ export function DayPreview({ day }: DayPreviewProps) {
         const track = data.tracks[key]
         const spec = stageSpec(slot.tier, track.stage)
         const lift = resolveLift(data.lifts, slot.liftId)
+        const e1rm = slot.tier === 'T3' ? null : e1rmForStage(track.weight, slot.tier, track.stage)
+        const level = levelForLift(slot.liftId, e1rm, data.settings.profile)
+        const nextTarget = level?.next ? roundUpToIncrement(level.next.weight) : null
+        const nextWorking = nextTarget === null ? null : weightFor1rm(nextTarget, spec.reps)
         const warmups = warmupSets(
           slot.liftId,
           slot.tier,
@@ -65,6 +72,32 @@ export function DayPreview({ day }: DayPreviewProps) {
                       {formatWeight(warmup.weight)}×{warmup.reps}
                     </span>
                   ))}
+                </span>
+              </div>
+            )}
+            {level && (
+              <div className="preview-level">
+                <LevelBadge level={level.level} />
+                <span className="preview-level-text">
+                  {e1rm !== null && (
+                    <>
+                      <span className="preview-level-now">e1RM {formatWeight(e1rm)} lb</span>
+                      <span className="preview-level-dot"> · </span>
+                    </>
+                  )}
+                  {level.next && nextTarget !== null ? (
+                    <>
+                      {`${level.next.level} at ${formatWeight(nextTarget)} lb 1RM`}
+                      {nextWorking !== null && (
+                        <span className="preview-level-current">
+                          {' / '}
+                          {formatWeight(nextWorking)} lb {schemeLabel(spec.sets, spec.reps)}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    `${level.level} · top level`
+                  )}
                 </span>
               </div>
             )}

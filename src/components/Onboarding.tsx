@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { normalizePlateInventory } from '../domain/plates'
 import { allTrackKeys, programDays } from '../domain/program'
-import type { PlateInventory, RestByTier, RestRange, Tier, TrackKey } from '../domain/types'
+import type { LifterProfile, PlateInventory, RestByTier, RestRange, Tier, TrackKey } from '../domain/types'
 import { cloneRestByTier } from '../store/defaults'
 import { useApp } from '../store/context'
 import { PlateInventoryEditor } from './PlateInventoryEditor'
 import { RestTierPicker } from './RestTierPicker'
+import { StrengthProfileEditor } from './StrengthStandards'
 import { TrackWeightList } from './TrackWeightList'
 
 export function Onboarding() {
@@ -17,6 +18,7 @@ export function Onboarding() {
   })
   const [restByTier, setRestByTier] = useState<RestByTier>(() => cloneRestByTier(data.settings.restByTier))
   const [plates, setPlates] = useState<PlateInventory>(() => normalizePlateInventory(data.settings.plates))
+  const [profile, setProfile] = useState<LifterProfile | null>(data.settings.profile)
 
   const setWeight = (key: TrackKey, weight: number) => {
     setWeights((current) => ({ ...current, [key]: weight }))
@@ -92,6 +94,19 @@ export function Onboarding() {
         </section>
 
         <section className="card">
+          <h2 className="card-title">Strength standards</h2>
+          <p className="muted small">
+            Optional. Rate your main lifts against bodyweight standards on the Settings screen.
+            You can fill this in later.
+          </p>
+          <StrengthProfileEditor
+            value={profile}
+            onChange={setProfile}
+            idPrefix="onboarding-profile"
+          />
+        </section>
+
+        <section className="card">
           <h2 className="card-title">Rest timer</h2>
           <p className="muted small">
             Starts automatically when you log a set. Skipping early is fine, but it asks you to
@@ -103,7 +118,7 @@ export function Onboarding() {
         <button
           type="button"
           className="btn btn-primary btn-block start-btn"
-          onClick={() => dispatch({ type: 'saveSetup', weights, restByTier, plates })}
+          onClick={() => dispatch({ type: 'saveSetup', weights, restByTier, plates, profile })}
         >
           Start training
         </button>

@@ -16,6 +16,11 @@ export function roundToIncrement(value: number, increment: number = WEIGHT_STEP)
   return Math.round(value / increment) * increment
 }
 
+/** Rounds up so a working weight is never short of the target it was derived from. */
+export function roundUpToIncrement(value: number, increment: number = WEIGHT_STEP): number {
+  return Math.ceil(value / increment) * increment
+}
+
 export function sanitizeWeight(value: number, min: number = MIN_WEIGHT): number {
   if (!Number.isFinite(value)) return min
   return Math.max(min, roundToIncrement(value))
