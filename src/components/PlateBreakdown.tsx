@@ -61,13 +61,17 @@ export function PlateBreakdown({
   }
 
   const load = computePlateLoad(weight, data.settings.plates, { loaded })
+  // A target under the bar weight (dumbbell warmups for bench and OHP, or a
+  // light accessory) never loads the bar, so the head shows the weight to pick
+  // up rather than the empty bar's weight.
+  const displayWeight = load.belowBar ? weight : load.loadedWeight
 
   return (
     <div className={`plate-load ${load.exact ? '' : 'is-short'}`}>
       <div className="plate-load-head">
         <span className="plate-load-title">Up next</span>
         <span className="plate-load-total">
-          {formatWeight(load.loadedWeight)} <small>lb</small>
+          {formatWeight(displayWeight)} <small>lb</small>
         </span>
       </div>
 
@@ -75,7 +79,8 @@ export function PlateBreakdown({
 
       {load.belowBar ? (
         <p className="plate-load-detail">
-          Lighter than your {formatWeight(load.bar)} lb bar — use a lighter bar or dumbbells.
+          <strong>{formatWeight(weight)} lb</strong> is lighter than your{' '}
+          {formatWeight(load.bar)} lb bar — use a lighter bar or dumbbells.
         </p>
       ) : load.perSide.length === 0 ? (
         <p className="plate-load-detail">Empty bar · {formatWeight(load.bar)} lb</p>
