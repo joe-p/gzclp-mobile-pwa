@@ -96,12 +96,16 @@ export function DayPreview({ day }: { day: ProgramDay }) {
                   {e1rm !== null && (
                     <AppText style={styles.levelNow}>e1RM {formatWeight(e1rm)} lb</AppText>
                   )}
-                  {e1rm !== null && <AppText tone="dim"> · </AppText>}
+                  {e1rm !== null && (
+                    <AppText tone="dim" style={styles.levelText}>
+                      {' · '}
+                    </AppText>
+                  )}
                   {level.next && nextTarget !== null ? (
                     <>
                       {`${level.next.level} at ${formatWeight(nextTarget)} lb 1RM`}
                       {nextWorking !== null && (
-                        <AppText tone="dim">
+                        <AppText tone="dim" style={styles.levelText}>
                           {' / '}
                           {formatWeight(nextWorking)} lb {schemeLabel(spec.sets, spec.reps)}
                         </AppText>
