@@ -121,6 +121,26 @@ credentials.
 The bundle identifiers are placeholders (`com.joep.gzclp`). Change them in `app.json` before the
 first store build. EAS handles native signing and TestFlight/Play store submission.
 
+#### Local iOS build on a Mac (no App Store)
+
+```bash
+npx expo prebuild --platform ios
+npx expo run:ios --device                       # debug build + Metro
+npx expo run:ios --device --configuration Release   # standalone binary, no Metro
+```
+
+A free Apple ID works (Xcode → Settings → Accounts); profiles expire after 7 days, so repeat
+`expo run:ios --device` to re-sign. The iPhone needs Developer Mode enabled and the developer
+certificate trusted under Settings → General → VPN & Device Management. `/ios` and `/android` are
+gitignored — treat them as generated output and make persistent native changes through config
+plugins.
+
+`patches/expo-dev-launcher+58.1.1.patch` is applied on install by `patch-package` (see
+`postinstall`). It backports expo/expo#53668: expo-dev-launcher gates `axisBehavior` on
+`compiler(>=6.4)` rather than the iOS 27.1 SDK, so it fails to compile with Xcode 27.0
+(`cannot find 'axisBehavior' in scope`). Delete the patch once an SDK 58 release of
+`expo-dev-launcher` contains the fix.
+
 ## Migrating from the PWA
 
 The backup format is unchanged. In the old PWA, use **Settings → Data → Export**. In the native app,
