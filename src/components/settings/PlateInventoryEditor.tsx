@@ -134,8 +134,11 @@ const createStyles = (colors: Colors) => StyleSheet.create({
   },
   swatchText: {
     fontSize: 10,
+    lineHeight: 12,
+    textAlign: 'center',
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    includeFontPadding: false,
   },
   rowText: {
     flex: 1,

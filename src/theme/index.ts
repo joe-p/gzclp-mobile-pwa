@@ -149,8 +149,9 @@ const PLATE_VISUALS: Record<string, PlateVisual> = {
   '25': { background: '#2E8B57', height: 34, color: '#ffffff' },
   '10': { background: '#E9EBEF', height: 26, color: '#1C1C1E' },
   '5': { background: '#C7CDD6', height: 19, color: '#1C1C1E' },
-  '2.5': { background: '#303036', height: 15, color: '#ffffff' },
-  '1.25': { background: '#E9EBEF', height: 13, color: '#1C1C1E' },
+  // Small plates keep enough height for their 10pt labels without clipping.
+  '2.5': { background: '#303036', height: 18, color: '#ffffff' },
+  '1.25': { background: '#E9EBEF', height: 16, color: '#1C1C1E' },
 }
 
 const FALLBACK_PLATE: PlateVisual = {

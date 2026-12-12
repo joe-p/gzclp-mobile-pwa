@@ -87,8 +87,10 @@ const createStyles = (_colors: Colors) => StyleSheet.create({
   chipText: {
     fontSize: 10,
     lineHeight: 12,
+    textAlign: 'center' as const,
     fontWeight: '600' as const,
     fontVariant: ['tabular-nums' as const],
+    includeFontPadding: false,
   },
   note: {
     fontWeight: '500' as const,

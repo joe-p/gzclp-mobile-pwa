@@ -213,8 +213,11 @@ const createStyles = (colors: Colors) => StyleSheet.create({
   },
   plateText: {
     fontSize: 10,
+    lineHeight: 12,
+    textAlign: 'center' as const,
     fontWeight: '600' as const,
     fontVariant: ['tabular-nums' as const],
+    includeFontPadding: false,
   },
   detail: {
     fontSize: 12,
