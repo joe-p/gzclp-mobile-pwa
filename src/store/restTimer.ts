@@ -57,32 +57,3 @@ export function parseRestTimer(raw: unknown, now: number): RestTimerState | null
 
   return { startedAt, sessionId, min: range.min, max: range.max, blocked: elapsed < range.min }
 }
-
-export function loadRestTimer(now = Date.now()): RestTimerState | null {
-  if (typeof localStorage === 'undefined') return null
-  try {
-    const stored = localStorage.getItem(REST_TIMER_KEY)
-    if (!stored) return null
-    return parseRestTimer(JSON.parse(stored), now)
-  } catch {
-    return null
-  }
-}
-
-export function saveRestTimer(timer: RestTimerState): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.setItem(REST_TIMER_KEY, JSON.stringify(timer))
-  } catch {
-    // Storage can be full or blocked (private mode); the timer still runs in memory.
-  }
-}
-
-export function clearRestTimer(): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.removeItem(REST_TIMER_KEY)
-  } catch {
-    // ignore
-  }
-}

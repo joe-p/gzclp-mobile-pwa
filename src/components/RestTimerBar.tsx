@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { AppState, StyleSheet, View } from 'react-native'
 import { restStatus } from '../domain/rest'
 import type { RestPhase } from '../domain/rest'
 import { formatDuration } from '../domain/units'
+import { confirmAction } from '../platform/confirm'
+import { hapticSuccess, hapticWarning } from '../platform/haptics'
+import { colors, radius, spacing } from '../theme'
+import { AppText } from './ui/AppText'
+import { Button } from './ui/Button'
 
 interface RestTimerBarProps {
   startedAt: number
@@ -17,24 +23,20 @@ const PHASE_LABELS: Record<RestPhase, string> = {
   max: 'Max rest',
 }
 
-function vibrate(pattern: number | number[]): void {
-  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
-  navigator.vibrate(pattern)
-}
-
 export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTimerBarProps) {
   const [now, setNow] = useState(() => Date.now())
   const lastPhaseRef = useRef<RestPhase | null>(null)
 
   useEffect(() => {
     const tick = () => setNow(Date.now())
-    const id = window.setInterval(tick, 250)
-    // Backgrounded timers are throttled (or paused), so resync the moment the
-    // app is visible again instead of waiting for the next tick.
-    document.addEventListener('visibilitychange', tick)
+    const id = setInterval(tick, 250)
+    // Backgrounded timers are throttled, so resync the moment the app returns.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') tick()
+    })
     return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', tick)
+      clearInterval(id)
+      subscription.remove()
     }
   }, [])
 
@@ -42,61 +44,163 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
   const status = restStatus(min, max, elapsed)
   const blocked = status.phase === 'blocked'
   const maxed = status.phase === 'max'
-  const timeLabel = blocked
-    ? formatDuration(status.toMin)
-    : `+${formatDuration(status.overtime)}`
+  const timeLabel = blocked ? formatDuration(status.toMin) : `+${formatDuration(status.overtime)}`
 
   useEffect(() => {
     const previous = lastPhaseRef.current
     lastPhaseRef.current = status.phase
     if (!haptics || previous === null || previous === status.phase) return
-    // A short buzz when rest is long enough, a triple buzz once it runs past max.
     if (status.phase === 'blocked') return
-    vibrate(status.phase === 'max' ? [160, 80, 160] : 80)
+    if (status.phase === 'max') hapticWarning()
+    else hapticSuccess()
   }, [status.phase, haptics])
 
-  const skip = () => {
-    // Skipping ahead of the minimum is allowed, but it means resting short, so
-    // it costs a confirmation rather than being a one-tap accident.
-    if (
-      blocked &&
-      !window.confirm(
-        `End rest ${formatDuration(status.toMin)} early? The minimum is ${formatDuration(min)}.`,
-      )
-    ) {
-      return
+  const skip = async () => {
+    if (blocked) {
+      const confirmed = await confirmAction({
+        title: 'End rest early?',
+        message: `The minimum is ${formatDuration(min)}. You have ${formatDuration(
+          status.toMin,
+        )} left.`,
+        confirmLabel: 'End rest',
+      })
+      if (!confirmed) return
     }
     onDismiss()
   }
 
   return (
-    <>
-      <div className={`rest-timer is-${status.phase}`} role="status" aria-live="polite">
-        <div
-          className="rest-timer-progress"
-          style={{ width: `${status.progress * 100}%` }}
-          aria-hidden="true"
-        />
-        <span className="rest-timer-body">
-          <span className="rest-timer-label">{PHASE_LABELS[status.phase]}</span>
-          <span className="rest-timer-line">
-            <span className="rest-timer-time">{timeLabel}</span>
-            {!maxed && (
-              <span className="rest-timer-max" title="Time left before max rest">
-                max {formatDuration(status.toMax)}
-              </span>
-            )}
-          </span>
-        </span>
-      </div>
-      <button
-        type="button"
-        className="btn btn-ghost log-btn"
-        onClick={skip}
-        title={blocked ? `Rest short — ${formatDuration(status.toMin)} left` : undefined}
+    <View style={styles.wrap}>
+      <View
+        accessibilityRole="timer"
+        accessibilityLabel={`${PHASE_LABELS[status.phase]}, ${timeLabel}`}
+        style={[
+          styles.timer,
+          status.phase === 'ready' && styles.ready,
+          maxed && styles.maxed,
+        ]}
       >
-        {blocked ? 'Skip' : 'Done'}
-      </button>
-    </>
+        <View
+          style={[
+            styles.progress,
+            {
+              width: `${status.progress * 100}%`,
+              backgroundColor:
+                status.phase === 'ready'
+                  ? colors.accent
+                  : maxed
+                    ? colors.miss
+                    : 'rgba(201, 247, 92, 0.55)',
+            },
+          ]}
+        />
+        <View style={styles.body}>
+          <AppText
+            variant="caption"
+            style={[
+              styles.label,
+              status.phase === 'ready' && { color: colors.accent },
+              maxed && { color: colors.miss },
+            ]}
+          >
+            {PHASE_LABELS[status.phase]}
+          </AppText>
+          <View style={styles.line}>
+            <AppText
+              style={[
+                styles.time,
+                status.phase === 'ready' && { color: colors.accent },
+                maxed && { color: colors.miss },
+              ]}
+            >
+              {timeLabel}
+            </AppText>
+            {!maxed && (
+              <AppText
+                variant="caption"
+                style={[
+                  styles.max,
+                  status.phase === 'ready' && { color: colors.accent },
+                ]}
+              >
+                max {formatDuration(status.toMax)}
+              </AppText>
+            )}
+          </View>
+        </View>
+      </View>
+      <Button
+        label={blocked ? 'Skip' : 'Done'}
+        variant="ghost"
+        compact
+        onPress={() => void skip()}
+        accessibilityLabel={blocked ? 'Skip rest' : 'Finish rest'}
+        style={styles.button}
+      />
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  wrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  timer: {
+    position: 'relative',
+    overflow: 'hidden',
+    minWidth: 118,
+    minHeight: 38,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface3,
+  },
+  ready: {
+    backgroundColor: 'rgba(201, 247, 92, 0.1)',
+    borderColor: 'rgba(201, 247, 92, 0.35)',
+  },
+  maxed: {
+    backgroundColor: 'rgba(255, 128, 128, 0.12)',
+    borderColor: 'rgba(255, 128, 128, 0.35)',
+  },
+  progress: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    height: 2,
+  },
+  body: {
+    gap: 1,
+  },
+  label: {
+    fontSize: 8,
+    lineHeight: 10,
+    letterSpacing: 1,
+    color: colors.muted,
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 5,
+  },
+  time: {
+    fontSize: 15,
+    lineHeight: 18,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  max: {
+    fontSize: 9,
+    lineHeight: 11,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  button: {
+    minWidth: 64,
+    minHeight: 38,
+  },
+})

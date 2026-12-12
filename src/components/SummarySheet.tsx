@@ -1,77 +1,189 @@
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { describeOutcome } from '../domain/progression'
 import { programDays, resolveLift, schemeLabel, stageSpec, t3TargetLabel } from '../domain/program'
 import { levelForLift } from '../domain/standards'
 import type { SessionRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
+import { colors, spacing } from '../theme'
 import { LevelBadge } from './StrengthStandards'
+import { AppText } from './ui/AppText'
+import { Button } from './ui/Button'
+import { Sheet } from './ui/Sheet'
+import { TierDot } from './ui/TierDot'
 
 export function SummarySheet({ session }: { session: SessionRecord }) {
   const { data, dispatch } = useApp()
   const days = programDays(data.t3ByDay)
   const day = days.find((item) => item.id === session.dayId) ?? days[0]
-  const increased = session.exercises.filter((exercise) => exercise.outcome?.action === 'increase').length
+  const increased = session.exercises.filter(
+    (exercise) => exercise.outcome?.action === 'increase',
+  ).length
 
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Workout summary">
-      <div className="sheet">
-        <div className="sheet-handle" aria-hidden="true" />
-        <span className="eyebrow">Workout complete</span>
-        <h2>
+    <Sheet visible onClose={() => undefined} dismissable={false}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <AppText variant="eyebrow">Workout complete</AppText>
+        <AppText variant="title" style={styles.title}>
           {day.label} · {day.focus}
-        </h2>
-        <p className="muted small">
+        </AppText>
+        <AppText variant="small" tone="muted" style={styles.intro}>
           {increased} of {session.exercises.length} lifts move up next session. T3 adds 5 lb at{' '}
           {t3TargetLabel()} and holds otherwise.
-        </p>
+        </AppText>
 
-        <ul className="summary-list">
+        <View style={styles.list}>
           {session.exercises.map((exercise) => {
             const lift = resolveLift(data.lifts, exercise.liftId)
             const spec = stageSpec(exercise.tier, exercise.stage)
             const description = exercise.outcome ? describeOutcome(exercise.outcome) : null
             const level = levelForLift(exercise.liftId, exercise.e1rm, data.settings.profile)
             return (
-              <li key={`${exercise.liftId}:${exercise.tier}`} className="summary-row">
-                <div className="summary-head">
-                  <span className={`tier-dot tier-${exercise.tier.toLowerCase()}`}>{exercise.tier}</span>
-                  <span className="summary-name">{lift.name}</span>
+              <View key={`${exercise.liftId}:${exercise.tier}`} style={styles.row}>
+                <View style={styles.head}>
+                  <TierDot tier={exercise.tier} size="sm" />
+                  <AppText variant="small" style={styles.name}>
+                    {lift.name}
+                  </AppText>
                   {level && <LevelBadge level={level.level} />}
-                  <span className="muted small">
+                  <AppText variant="tiny" tone="muted" style={styles.scheme}>
                     {schemeLabel(spec.sets, spec.reps)} · {formatWeight(exercise.weight)} lb
-                  </span>
-                </div>
+                  </AppText>
+                </View>
+
                 {description ? (
-                  <div className={`summary-outcome tone-${description.tone}`}>
-                    <span>{description.title}</span>
-                    <span className="muted small">{description.detail}</span>
-                  </div>
+                  <View style={styles.outcome}>
+                    <AppText
+                      variant="small"
+                      tone={
+                        description.tone === 'ok'
+                          ? 'ok'
+                          : description.tone === 'miss'
+                            ? 'miss'
+                            : 'muted'
+                      }
+                      style={styles.outcomeTitle}
+                    >
+                      {description.title}
+                    </AppText>
+                    <AppText variant="tiny" tone="muted">
+                      {description.detail}
+                    </AppText>
+                  </View>
                 ) : (
-                  <div className="summary-outcome tone-muted">
-                    <span>{exercise.sets.some((set) => set.reps !== null) ? 'incomplete' : 'skipped'}</span>
-                    <span className="muted small">weight unchanged</span>
-                  </div>
+                  <View style={styles.outcome}>
+                    <AppText variant="small" tone="muted" style={styles.outcomeTitle}>
+                      {exercise.sets.some((set) => set.reps !== null) ? 'incomplete' : 'skipped'}
+                    </AppText>
+                    <AppText variant="tiny" tone="muted">
+                      weight unchanged
+                    </AppText>
+                  </View>
                 )}
-                {exercise.e1rm !== null && <span className="tiny muted">e1RM {exercise.e1rm} lb</span>}
-                {exercise.warmups.length > 0 && (
-                  <span className="tiny muted">
-                    Warmups {exercise.warmups.filter((warmup) => warmup.completed).length}/
-                    {exercise.warmups.length}
-                  </span>
-                )}
-              </li>
+
+                <View style={styles.metaRow}>
+                  {exercise.e1rm !== null && (
+                    <AppText variant="tiny" tone="muted">
+                      e1RM {exercise.e1rm} lb
+                    </AppText>
+                  )}
+                  {exercise.warmups.length > 0 && (
+                    <AppText variant="tiny" tone="muted">
+                      Warmups {exercise.warmups.filter((warmup) => warmup.completed).length}/
+                      {exercise.warmups.length}
+                    </AppText>
+                  )}
+                </View>
+              </View>
             )
           })}
-        </ul>
+        </View>
 
-        <button
-          type="button"
-          className="btn btn-primary btn-block"
-          onClick={() => dispatch({ type: 'dismissSummary' })}
-        >
-          Done
-        </button>
-      </div>
-    </div>
+        <Button
+          label="Done"
+          variant="primary"
+          block
+          onPress={() => dispatch({ type: 'dismissSummary' })}
+          style={styles.done}
+        />
+      </ScrollView>
+    </Sheet>
   )
 }
+
+/** Wires the sheet to the last finished session. */
+export function SummaryOverlay() {
+  const { data } = useApp()
+  const summary = data.lastSummaryId
+    ? data.sessions.find((session) => session.id === data.lastSummaryId)
+    : undefined
+  if (!summary || data.activeSession) return null
+  return <SummarySheet session={summary} />
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  content: {
+    paddingBottom: spacing.xs,
+  },
+  title: {
+    marginTop: 6,
+    marginBottom: 4,
+    fontSize: 21,
+    lineHeight: 26,
+  },
+  intro: {
+    marginBottom: spacing.lg,
+  },
+  list: {
+    gap: 10,
+    marginBottom: spacing.lg,
+  },
+  row: {
+    gap: 6,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 14,
+    backgroundColor: colors.surface2,
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  name: {
+    fontWeight: '800',
+    marginRight: 'auto',
+  },
+  scheme: {
+    fontSize: 10.5,
+  },
+  outcome: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  outcomeTitle: {
+    fontWeight: '800',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  done: {
+    marginBottom: spacing.sm,
+  },
+})

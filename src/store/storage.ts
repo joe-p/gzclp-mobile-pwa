@@ -34,7 +34,7 @@ import { clampReps } from '../domain/session'
 import { normalizeProfile } from '../domain/standards'
 import { minWeightForTier, sanitizeWeight } from '../domain/units'
 import { warmupRecords } from '../domain/warmup'
-import { cloneRestByTier, createInitialData, DATA_VERSION, DEFAULT_REST_BY_TIER } from './defaults'
+import { cloneRestByTier, DATA_VERSION, DEFAULT_REST_BY_TIER } from './defaults'
 
 export const STORAGE_KEY = 'gzclp.data.v1'
 
@@ -349,6 +349,7 @@ export function migrate(raw: unknown): AppData | null {
     plates: readPlateInventory(rawSettings.plates),
     setupComplete: rawSettings.setupComplete === true,
     haptics: rawSettings.haptics !== false,
+    restAlerts: rawSettings.restAlerts !== false,
     profile: normalizeProfile(rawSettings.profile),
   }
 
@@ -400,35 +401,6 @@ export function migrate(raw: unknown): AppData | null {
     sessions,
     activeSession,
     lastSummaryId,
-  }
-}
-
-export function loadData(): AppData {
-  if (typeof localStorage === 'undefined') return createInitialData()
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (!stored) return createInitialData()
-    return migrate(JSON.parse(stored)) ?? createInitialData()
-  } catch {
-    return createInitialData()
-  }
-}
-
-export function saveData(data: AppData): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  } catch {
-    // Storage can be full or blocked (private mode); the app still works in memory.
-  }
-}
-
-export function clearData(): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // ignore
   }
 }
 
@@ -489,18 +461,6 @@ export async function readImportUrl(raw: string): Promise<AppData> {
   return data
 }
 
-export async function readImportFile(file: File): Promise<AppData> {
-  const data = parseImportText(await file.text())
-  if (!data) throw new Error('That file is not a GZCLP backup.')
-  return data
-}
-
-export function downloadBackup(data: AppData): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `gzclp-backup-${new Date().toISOString().slice(0, 10)}.json`
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+export function serializeBackup(data: AppData): string {
+  return JSON.stringify(data, null, 2)
 }

@@ -130,6 +130,8 @@ export interface Settings {
   plates: PlateInventory
   setupComplete: boolean
   haptics: boolean
+  /** Schedule local notifications when rest is ready and at max rest. */
+  restAlerts: boolean
   /** Null until the lifter opts in to strength standards. */
   profile: LifterProfile | null
 }

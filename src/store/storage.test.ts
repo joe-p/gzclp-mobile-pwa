@@ -110,6 +110,21 @@ describe('migrate', () => {
     expect(wrongType?.settings.profile).toBeNull()
   })
 
+  it('defaults rest alerts on and preserves an explicit opt-out', () => {
+    const initial = createInitialData()
+    const enabled = migrate({
+      ...initial,
+      settings: { ...initial.settings, restAlerts: undefined },
+    })
+    expect(enabled?.settings.restAlerts).toBe(true)
+
+    const disabled = migrate({
+      ...initial,
+      settings: { ...initial.settings, restAlerts: false },
+    })
+    expect(disabled?.settings.restAlerts).toBe(false)
+  })
+
   it('clamps an out-of-range strength profile on import', () => {
     const data = migrate({
       version: 9,

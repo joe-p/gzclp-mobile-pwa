@@ -1,9 +1,9 @@
 import { useEffect, useReducer } from 'react'
 import type { ReactNode } from 'react'
 import type { AppData } from '../domain/types'
+import { loadData, saveData } from '../platform/storage'
 import { AppContext } from './context'
 import { reducer } from './reducer'
-import { loadData, saveData } from './storage'
 
 function init(): AppData {
   return loadData()

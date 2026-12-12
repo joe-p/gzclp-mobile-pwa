@@ -1,7 +1,16 @@
 import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { programDays } from '../domain/program'
+import { hapticTap } from '../platform/haptics'
 import { useApp } from '../store/context'
+import { spacing } from '../theme'
 import { DayPreview } from './DayPreview'
+import { AppText } from './ui/AppText'
+import { Button } from './ui/Button'
+import { Card } from './ui/Card'
+import { Chip } from './ui/Chip'
+import { DayBanner } from './ui/DayBanner'
+import { Screen, Stack } from './ui/Screen'
 
 export function StartSessionCard() {
   const { data, dispatch } = useApp()
@@ -11,64 +20,92 @@ export function StartSessionCard() {
   const day = days[dayIndex] ?? days[0]
 
   return (
-    <div className="stack">
-      <section className="day-banner">
-        <div>
-          <span className="eyebrow">Up next</span>
-          <h1>
-            {day.label} · {day.focus}
-          </h1>
-          <p className="muted small">Day {dayIndex + 1} of {days.length} in the rotation</p>
-        </div>
-      </section>
+    <Screen>
+      <Stack>
+        <DayBanner
+          eyebrow="Up next"
+          title={`${day.label} · ${day.focus}`}
+          subtitle={`Day ${dayIndex + 1} of ${days.length} in the rotation`}
+        />
 
-      <section className="card">
-        <DayPreview day={day} />
+        <Card>
+          <DayPreview day={day} />
 
-        <div className="day-switch">
-          <button
-            type="button"
-            className="text-btn day-switch-toggle"
-            aria-expanded={changingDay}
-            aria-controls="day-switch-options"
-            onClick={() => setChangingDay((open) => !open)}
-          >
-            {changingDay ? 'Cancel' : 'Change day'}
-          </button>
+          <View style={styles.daySwitch}>
+            <Button
+              label={changingDay ? 'Cancel' : 'Change day'}
+              variant="text"
+              onPress={() => setChangingDay((open) => !open)}
+              accessibilityLabel={changingDay ? 'Cancel changing day' : 'Change workout day'}
+              style={styles.daySwitchButton}
+            />
 
-          {changingDay && (
-            <div className="day-switch-options" id="day-switch-options">
-              <div className="chip-row">
-                {days.map((option, index) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={`chip ${index === dayIndex ? 'is-selected' : ''}`}
-                    aria-pressed={index === dayIndex}
-                    onClick={() => {
-                      dispatch({ type: 'selectDay', dayIndex: index })
-                      setChangingDay(false)
-                    }}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <p className="muted tiny day-switch-note">
-                Skipping ahead or repeating a day doesn't change any weights.
-              </p>
-            </div>
-          )}
-        </div>
+            {changingDay && (
+              <View style={styles.daySwitchOptions}>
+                <View style={styles.chipRow}>
+                  {days.map((option, index) => (
+                    <Chip
+                      key={option.id}
+                      label={option.label}
+                      selected={index === dayIndex}
+                      onPress={() => {
+                        dispatch({ type: 'selectDay', dayIndex: index })
+                        hapticTap()
+                        setChangingDay(false)
+                      }}
+                      style={styles.dayChip}
+                    />
+                  ))}
+                </View>
+                <AppText variant="tiny" tone="dim" style={styles.dayNote}>
+                  Skipping ahead or repeating a day doesn't change any weights.
+                </AppText>
+              </View>
+            )}
+          </View>
 
-        <button
-          type="button"
-          className="btn btn-primary btn-block start-btn"
-          onClick={() => dispatch({ type: 'startSession' })}
-        >
-          Start {day.label} workout
-        </button>
-      </section>
-    </div>
+          <Button
+            label={`Start ${day.label} workout`}
+            variant="primary"
+            block
+            onPress={() => {
+              hapticTap()
+              dispatch({ type: 'startSession' })
+            }}
+            style={styles.start}
+          />
+        </Card>
+      </Stack>
+    </Screen>
   )
 }
+
+const styles = StyleSheet.create({
+  daySwitch: {
+    marginTop: spacing.md,
+    alignItems: 'center',
+  },
+  daySwitchButton: {
+    alignSelf: 'center',
+    minHeight: 38,
+  },
+  daySwitchOptions: {
+    width: '100%',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  dayChip: {
+    flex: 1,
+  },
+  dayNote: {
+    textAlign: 'center',
+    lineHeight: 15,
+  },
+  start: {
+    marginTop: spacing.lg,
+  },
+})

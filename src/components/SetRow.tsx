@@ -1,23 +1,23 @@
 import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { setHitTarget } from '../domain/session'
 import type { SetRecord, Tier } from '../domain/types'
+import { confirmAction } from '../platform/confirm'
+import { colors, radius, spacing } from '../theme'
+import { AppText } from './ui/AppText'
+import { Button } from './ui/Button'
+import { RepStepper } from './ui/Steppers'
 
 interface SetRowProps {
   index: number
   set: SetRecord
   tier: Tier
   e1rm: number | null
-  /** True while an earlier set still needs a result, so this set cannot be logged yet. */
   locked: boolean
-  /** 1-based number of the first set without a result, for the lock hint. */
   waitingOn: number | null
-  /** Reps this set needs for the stage total to clear, given the other sets. */
   need: number
-  /** Reps logged across the lift so far, and the stage's total rep target. */
   totals: { logged: number; target: number }
-  /** True when the whole lift cleared the rule that earns its next weight. */
   passed: boolean
-  /** True while this set is the next one up but rest is still running. */
   resting?: boolean
   onLog: (reps: number | null) => void
 }
@@ -41,10 +41,8 @@ export function SetRow({
   resting = false,
   onLog,
 }: SetRowProps) {
-  // Local draft while stepper editing; falls back to the logged value.
   const [draft, setDraft] = useState<number | null>(null)
   const logged = set.reps !== null
-  // The AMRAP defaults to whatever catches up the sets that came up short.
   const defaultReps = set.amrap ? Math.max(set.target, need) : set.target
   const reps = draft ?? set.reps ?? defaultReps
   const number = index + 1
@@ -53,10 +51,9 @@ export function SetRow({
     : waitingOn === null
       ? 'Not yet'
       : `Log set ${waitingOn} first`
-  // Reps the earlier sets lost, which only the closing AMRAP can make up.
   const catchUp = set.amrap ? Math.max(0, need - set.target) : 0
   const short = Math.max(0, totals.target - totals.logged)
-  // T3 is judged per set, not on the total, so the lift decides whether it passed.
+  const hit = logged && setHitTarget(set)
   const amrapNote = passed
     ? tier === 'T3'
       ? 'adds 5 lb'
@@ -65,18 +62,14 @@ export function SetRow({
       ? 'holds weight'
       : `${short} short`
 
-  const bump = (delta: number) => setDraft(Math.max(0, Math.min(99, reps + delta)))
-
-  const log = () => {
-    // Re-logging the same rep count is not a change, so no confirmation.
-    if (
-      logged &&
-      reps !== set.reps &&
-      !window.confirm(
-        `Overwrite set ${number}? It is logged at ${set.reps} reps and will become ${reps}.`,
-      )
-    ) {
-      return
+  const log = async () => {
+    if (logged && reps !== set.reps) {
+      const confirmed = await confirmAction({
+        title: `Overwrite set ${number}?`,
+        message: `It is logged at ${set.reps} reps and will become ${reps}.`,
+        confirmLabel: 'Overwrite',
+      })
+      if (!confirmed) return
     }
     onLog(reps)
     setDraft(null)
@@ -87,92 +80,197 @@ export function SetRow({
     setDraft(null)
   }
 
-  const stateClass = !logged ? '' : setHitTarget(set) ? 'is-ok' : 'is-short'
-
   return (
-    <li
-      className={`set-row ${set.amrap ? 'set-amrap' : ''} ${locked ? 'is-locked' : ''} ${stateClass}`}
+    <View
+      style={[
+        styles.row,
+        logged && hit && styles.ok,
+        logged && !hit && styles.short,
+        locked && styles.locked,
+      ]}
     >
-      <div className="set-line">
-        <span className="set-label">
-          Set {number} {set.amrap && <em>AMRAP</em>}
-        </span>
-        <span className="set-target">
+      <View style={styles.line}>
+        <View style={styles.labelWrap}>
+          <AppText variant="small" style={styles.label}>
+            Set {number}
+          </AppText>
+          {set.amrap && (
+            <View style={styles.amrapBadge}>
+              <AppText variant="caption" tone="accent" style={styles.amrapText}>
+                AMRAP
+              </AppText>
+            </View>
+          )}
+        </View>
+        <AppText variant="small" tone={set.amrap ? 'accent' : 'muted'} style={styles.target}>
           {set.amrap ? `${set.target}+ reps` : `${set.target} reps`}
-        </span>
-        {locked && <span className="set-lock">{lockHint}</span>}
-      </div>
-
-      <div className="set-actions">
-        <div className="stepper">
-          <button
-            type="button"
-            onClick={() => bump(-1)}
-            aria-label="Decrease reps"
-            disabled={locked}
-          >
-            −
-          </button>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={reps}
-            aria-label={`Reps for set ${number}`}
-            disabled={locked}
-            onFocus={(event) => event.currentTarget.select()}
-            onChange={(event) => {
-              const parsed = Number(event.target.value.replace(/[^0-9]/g, ''))
-              setDraft(Number.isFinite(parsed) ? Math.min(99, parsed) : 0)
-            }}
-          />
-          <button type="button" onClick={() => bump(1)} aria-label="Increase reps" disabled={locked}>
-            +
-          </button>
-        </div>
-        <button type="button" className="btn btn-ghost log-btn" onClick={log} disabled={locked}>
-          {logged ? 'Update' : 'Log'}
-        </button>
-        {logged && !locked && (
-          <button type="button" className="text-btn set-clear" onClick={clear}>
-            Clear
-          </button>
+        </AppText>
+        {locked && (
+          <AppText variant="tiny" tone="dim" style={styles.lock}>
+            {lockHint}
+          </AppText>
         )}
-      </div>
+      </View>
+
+      <View style={styles.actions}>
+        <RepStepper
+          value={reps}
+          onChange={setDraft}
+          min={0}
+          max={99}
+          disabled={locked}
+          accessibilityLabel={`Reps for set ${number}`}
+        />
+        <Button
+          label={logged ? 'Update' : 'Log'}
+          variant="ghost"
+          compact
+          disabled={locked}
+          onPress={() => void log()}
+          style={styles.logButton}
+        />
+        {logged && !locked && (
+          <Button
+            label="Clear"
+            variant="text"
+            compact
+            onPress={clear}
+            accessibilityLabel={`Clear set ${number}`}
+            style={styles.clearButton}
+          />
+        )}
+      </View>
 
       {catchUp > 0 && !logged && !locked && (
-        <span className="set-catchup">
+        <AppText variant="tiny" style={styles.catchUp}>
           {catchUp} rep{catchUp === 1 ? '' : 's'} short so far — hit {need} to make {totals.target}
-        </span>
+        </AppText>
       )}
 
       {logged && (
-        <div
-          className={`set-note ${
-            setHitTarget(set) ? 'ok' : set.amrap ? 'miss' : 'short'
-          }`}
+        <View
+          style={[
+            styles.note,
+            hit ? styles.noteOk : set.amrap ? styles.noteMiss : styles.noteShort,
+          ]}
         >
           {set.amrap ? (
-            <span>
+            <AppText variant="tiny" tone={passed ? 'ok' : 'muted'} style={styles.noteText}>
               Total {totals.logged}/{totals.target} reps · {amrapNote}
-            </span>
-          ) : setHitTarget(set) ? (
-            <span>
+            </AppText>
+          ) : hit ? (
+            <AppText variant="tiny" tone="ok" style={styles.noteText}>
               {set.reps} reps
               {set.reps !== null && set.reps > set.target
                 ? ` · ${set.reps - set.target} extra`
                 : ''}
-            </span>
+            </AppText>
           ) : (
-            <span>
+            <AppText variant="tiny" tone="short" style={styles.noteText}>
               {set.reps} reps · {set.target - (set.reps ?? 0)} short
               {tier === 'T3'
                 ? ' — every set needs its target to add weight'
                 : ' — make it up on the AMRAP'}
-            </span>
+            </AppText>
           )}
-          {set.amrap && e1rm !== null && <span className="e1rm">e1RM {e1rm} lb</span>}
-        </div>
+          {set.amrap && e1rm !== null && (
+            <AppText variant="tiny" style={styles.e1rm}>
+              e1RM {e1rm} lb
+            </AppText>
+          )}
+        </View>
       )}
-    </li>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  row: {
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
+    gap: spacing.sm,
+  },
+  ok: {
+    borderColor: 'rgba(94, 224, 138, 0.24)',
+  },
+  short: {
+    borderColor: 'rgba(255, 200, 97, 0.24)',
+  },
+  locked: {
+    opacity: 0.72,
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  labelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  label: {
+    fontWeight: '800',
+  },
+  amrapBadge: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    backgroundColor: colors.accentSoft,
+  },
+  amrapText: {
+    fontSize: 8,
+    lineHeight: 10,
+    letterSpacing: 0.5,
+  },
+  target: {
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    marginLeft: 'auto',
+  },
+  lock: {
+    fontWeight: '700',
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  logButton: {
+    flex: 1,
+    minWidth: 74,
+    minHeight: 46,
+  },
+  clearButton: {
+    minHeight: 40,
+    paddingHorizontal: 8,
+  },
+  catchUp: {
+    color: colors.short,
+    fontWeight: '700',
+  },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  noteOk: {},
+  noteShort: {},
+  noteMiss: {},
+  noteText: {
+    flexShrink: 1,
+    fontWeight: '700',
+  },
+  e1rm: {
+    color: colors.accent,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+})

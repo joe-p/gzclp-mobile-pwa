@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Linking, StyleSheet, TextInput, View } from 'react-native'
 import { e1rmForStage } from '../domain/onerm'
 import { resolveLift, slotsForTier } from '../domain/program'
 import {
@@ -8,12 +9,34 @@ import {
   type LiftLevel,
   type StrengthLevel,
 } from '../domain/standards'
-import type { AppData, LiftDefinition, LifterProfile, Sex } from '../domain/types'
+import type { AppData, LifterProfile, Sex } from '../domain/types'
 import { formatWeight, roundUpToIncrement } from '../domain/units'
 import { useApp } from '../store/context'
+import { colors, radius, spacing } from '../theme'
+import { AppText } from './ui/AppText'
+import { Card } from './ui/Card'
+import { Chip } from './ui/Chip'
 
 export function LevelBadge({ level }: { level: StrengthLevel }) {
-  return <span className={`level-badge level-${level.toLowerCase()}`}>{level}</span>
+  const tone =
+    level === 'Novice' || level === 'Intermediate'
+      ? colors.t2
+      : level === 'Proficient' || level === 'Advanced'
+        ? colors.accent
+        : level === 'Elite'
+          ? colors.t3
+          : colors.muted
+
+  return (
+    <View style={styles.badge}>
+      <AppText
+        style={[styles.badgeText, { color: tone }]}
+        numberOfLines={1}
+      >
+        {level}
+      </AppText>
+    </View>
+  )
 }
 
 interface ProfileForm {
@@ -30,7 +53,6 @@ function toForm(value: LifterProfile | null): ProfileForm {
   }
 }
 
-/** Empty or half-typed fields become NaN, which the normalizer rejects. */
 function parseField(text: string): number {
   const trimmed = text.trim()
   return trimmed === '' ? NaN : Number(trimmed)
@@ -40,10 +62,9 @@ function digitsOnly(text: string): string {
   return text.replace(/[^0-9.]/g, '')
 }
 
-interface StrengthProfileEditorProps {
+export interface StrengthProfileEditorProps {
   value: LifterProfile | null
   onChange: (profile: LifterProfile | null) => void
-  idPrefix?: string
 }
 
 /**
@@ -51,11 +72,7 @@ interface StrengthProfileEditorProps {
  * committed on blur or when a sex chip is picked, so a half-typed number never
  * briefly saves a clamped value. An incomplete form clears the profile.
  */
-export function StrengthProfileEditor({
-  value,
-  onChange,
-  idPrefix = 'profile',
-}: StrengthProfileEditorProps) {
+export function StrengthProfileEditor({ value, onChange }: StrengthProfileEditorProps) {
   const [form, setForm] = useState<ProfileForm>(() => toForm(value))
 
   const commit = (next: ProfileForm) => {
@@ -72,71 +89,69 @@ export function StrengthProfileEditor({
   const update = (patch: Partial<ProfileForm>) => setForm((current) => ({ ...current, ...patch }))
 
   return (
-    <div className="profile-editor">
-      <div className="chip-row profile-sex" role="group" aria-label="Sex">
+    <View style={styles.profileEditor}>
+      <View style={styles.sexRow}>
         {(['male', 'female'] as Sex[]).map((sex) => (
-          <button
+          <Chip
             key={sex}
-            type="button"
-            className={`chip${form.sex === sex ? ' is-selected' : ''}`}
-            aria-pressed={form.sex === sex}
-            onClick={() => commit({ ...form, sex })}
-          >
-            {sex === 'male' ? 'Male' : 'Female'}
-          </button>
+            label={sex === 'male' ? 'Male' : 'Female'}
+            selected={form.sex === sex}
+            onPress={() => commit({ ...form, sex })}
+            style={styles.sexChip}
+          />
         ))}
-      </div>
+      </View>
 
-      <div className="profile-fields">
-        <label className="profile-field">
-          <span className="profile-caption">Bodyweight</span>
-          <span className="profile-input">
-            <input
-              id={`${idPrefix}-bodyweight`}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
+      <View style={styles.profileFields}>
+        <View style={styles.profileField}>
+          <AppText variant="caption" style={styles.profileCaption}>
+            Bodyweight
+          </AppText>
+          <View style={styles.profileInput}>
+            <TextInput
+              accessibilityLabel="Bodyweight in pounds"
+              keyboardType="decimal-pad"
               placeholder="180"
-              aria-label="Bodyweight in pounds"
+              placeholderTextColor={colors.dim}
               value={form.bodyweight}
-              onChange={(event) => update({ bodyweight: digitsOnly(event.target.value) })}
+              onChangeText={(text) => update({ bodyweight: digitsOnly(text) })}
               onBlur={() => commit(form)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-              }}
+              style={styles.profileTextInput}
             />
-            <span className="profile-unit">lb</span>
-          </span>
-        </label>
+            <AppText variant="tiny" style={styles.profileUnit}>
+              lb
+            </AppText>
+          </View>
+        </View>
 
-        <label className="profile-field">
-          <span className="profile-caption">Age</span>
-          <span className="profile-input">
-            <input
-              id={`${idPrefix}-age`}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
+        <View style={styles.profileField}>
+          <AppText variant="caption" style={styles.profileCaption}>
+            Age
+          </AppText>
+          <View style={styles.profileInput}>
+            <TextInput
+              accessibilityLabel="Age in years"
+              keyboardType="number-pad"
               placeholder="30"
-              aria-label="Age in years"
+              placeholderTextColor={colors.dim}
               value={form.age}
-              onChange={(event) => update({ age: digitsOnly(event.target.value) })}
+              onChangeText={(text) => update({ age: digitsOnly(text) })}
               onBlur={() => commit(form)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-              }}
+              style={styles.profileTextInput}
             />
-            <span className="profile-unit">yr</span>
-          </span>
-        </label>
-      </div>
-    </div>
+            <AppText variant="tiny" style={styles.profileUnit}>
+              yr
+            </AppText>
+          </View>
+        </View>
+      </View>
+    </View>
   )
 }
 
 interface LevelRow {
   liftId: string
-  lift: LiftDefinition
+  name: string
   e1rm: number
   level: LiftLevel
 }
@@ -151,7 +166,7 @@ function currentLevelRows(data: AppData, profile: LifterProfile | null): LevelRo
     const e1rm = e1rmForStage(track.weight, 'T1', track.stage)
     const level = levelForLift(liftId, e1rm, profile)
     if (e1rm === null || !level) continue
-    rows.push({ liftId, lift: resolveLift(data.lifts, liftId), e1rm, level })
+    rows.push({ liftId, name: resolveLift(data.lifts, liftId).name, e1rm, level })
   }
   return rows
 }
@@ -163,22 +178,26 @@ function nextLabel(next: LevelThreshold | null): string {
 
 function LevelRows({ rows }: { rows: readonly LevelRow[] }) {
   return (
-    <ul className="level-list">
-      {rows.map(({ liftId, lift, e1rm, level }) => (
-        <li className="level-row" key={liftId}>
-          <div className="level-lift">
-            <span className="level-lift-name">{lift.name}</span>
-            <span className="level-lift-meta">
+    <View style={styles.levelList}>
+      {rows.map(({ liftId, name, e1rm, level }) => (
+        <View style={styles.levelRow} key={liftId}>
+          <View style={styles.levelLift}>
+            <AppText variant="small" style={styles.levelName}>
+              {name}
+            </AppText>
+            <AppText variant="tiny" tone="muted" style={styles.levelMeta}>
               {formatWeight(e1rm)} lb · {level.ratio.toFixed(2)}× bodyweight
-            </span>
-          </div>
-          <div className="level-result">
+            </AppText>
+          </View>
+          <View style={styles.levelResult}>
             <LevelBadge level={level.level} />
-            <span className="level-next">{nextLabel(level.next)}</span>
-          </div>
-        </li>
+            <AppText variant="tiny" tone="dim" style={styles.levelNext}>
+              {nextLabel(level.next)}
+            </AppText>
+          </View>
+        </View>
       ))}
-    </ul>
+    </View>
   )
 }
 
@@ -189,24 +208,29 @@ export function StrengthLevelsCard() {
   const rows = currentLevelRows(data, profile)
 
   return (
-    <section className="card">
-      <h2 className="card-title">Strength standards</h2>
-      <p className="muted small">
+    <Card>
+      <AppText variant="cardTitle" style={styles.cardTitle}>
+        Strength standards
+      </AppText>
+      <AppText variant="small" tone="muted" style={styles.cardBody}>
         Per-lift levels from{' '}
-        <a
-          className="inline-link"
-          href="https://symmetricstrength.com/standards"
-          target="_blank"
-          rel="noopener noreferrer"
+        <AppText
+          variant="small"
+          tone="accent"
+          style={styles.link}
+          onPress={() => {
+            void Linking.openURL('https://symmetricstrength.com/standards').catch(() => {})
+          }}
         >
           Symmetric Strength
-        </a>
+        </AppText>
         &rsquo;s bodyweight-ratio tables. Each level is a multiple of bodyweight, with separate
         multipliers by sex and a small adjustment from 40 onward. These compare you with strength
         athletes, not the general gym population.
-      </p>
+      </AppText>
 
       <StrengthProfileEditor
+        key={profile ? `${profile.sex}:${profile.bodyweight}:${profile.age}` : 'empty'}
         value={profile}
         onChange={(next) => dispatch({ type: 'updateSettings', patch: { profile: next } })}
       />
@@ -214,10 +238,121 @@ export function StrengthLevelsCard() {
       {profile ? (
         <LevelRows rows={rows} />
       ) : (
-        <p className="muted tiny level-hint">
+        <AppText variant="tiny" tone="muted" style={styles.hint}>
           Add sex, bodyweight, and age to rate your lifts. Optional — training works without it.
-        </p>
+        </AppText>
       )}
-    </section>
+    </Card>
   )
 }
+
+const styles = StyleSheet.create({
+  badge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface3,
+    alignSelf: 'flex-start',
+  },
+  badgeText: {
+    fontSize: 9.5,
+    lineHeight: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  profileEditor: {
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  sexRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  sexChip: {
+    flex: 1,
+  },
+  profileFields: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  profileField: {
+    flex: 1,
+    gap: 4,
+  },
+  profileCaption: {
+    letterSpacing: 0.8,
+  },
+  profileInput: {
+    height: 40,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+  },
+  profileTextInput: {
+    flex: 1,
+    minWidth: 0,
+    padding: 0,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  profileUnit: {
+    fontWeight: '800',
+    color: colors.muted,
+  },
+  levelList: {
+    gap: spacing.sm,
+  },
+  levelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
+  },
+  levelLift: {
+    flex: 1,
+    minWidth: 0,
+  },
+  levelName: {
+    fontWeight: '700',
+  },
+  levelMeta: {
+    fontVariant: ['tabular-nums'],
+  },
+  levelResult: {
+    alignItems: 'flex-end',
+    gap: 4,
+    flexShrink: 0,
+  },
+  levelNext: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  cardTitle: {
+    marginBottom: 6,
+  },
+  cardBody: {
+    marginBottom: spacing.md,
+  },
+  link: {
+    textDecorationLine: 'underline',
+    fontWeight: '700',
+  },
+  hint: {
+    marginTop: 2,
+  },
+})

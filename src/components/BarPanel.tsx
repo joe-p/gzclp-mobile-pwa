@@ -1,28 +1,26 @@
 import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { computePlateLoadSequence, isBarbellLift } from '../domain/plates'
 import { resolveLift } from '../domain/program'
 import { finishesWarmupRamp, isSetLogged, nextOpenSet, repsToCatchUp } from '../domain/session'
-import type { Tier } from '../domain/types'
+import { hapticSuccess, hapticTap } from '../platform/haptics'
 import { useApp } from '../store/context'
-import type { RestTimerState } from '../store/restTimer'
+import { useRest } from '../store/RestProvider'
+import { colors, spacing } from '../theme'
 import { CheckIcon } from './icons'
 import { PlateBreakdown } from './PlateBreakdown'
 import { RestTimerBar } from './RestTimerBar'
-
-interface BarPanelProps {
-  /** The running rest timer, shown in place of the next set's log controls. */
-  rest: RestTimerState | null
-  onDismissRest: () => void
-  onSetLogged: (tier: Tier) => void
-}
+import { Button } from './ui/Button'
+import { RepStepper } from './ui/Steppers'
 
 /**
  * The "Up next" card, pinned above the scrolling workout so the plate math
  * for the lift you're working stays visible. It follows the next set in session
  * order and logs it without making you scroll down to its row.
  */
-export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
+export function BarPanel() {
   const { data, dispatch } = useApp()
+  const { rest, startRest, dismissRest } = useRest()
   const session = data.activeSession
   if (!session) return null
 
@@ -33,11 +31,7 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
   if (!exercise) return null
 
   const lift = resolveLift(data.lifts, exercise.liftId)
-  // Sets are logged in order, so the first open set is the one coming up.
   const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
-  // Solve the whole ramp in order so each warmup only adds plates to the bar
-  // the previous one loaded. Work sets reset to a bare bar, since the bar is
-  // stripped between the warmup ramp and the first work set.
   const workIndex = exercise.warmups.length
   const plateLoads = isBarbellLift(lift)
     ? computePlateLoadSequence(
@@ -46,18 +40,11 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
         { resetAt: workIndex },
       )
     : null
-  // The panel follows whatever comes next: the first unchecked warmup until
-  // work sets begin, then the first set still waiting on a result. Warmups are
-  // optional, so logging a set moves the panel on even if some were skipped.
   const nextWarmupIndex =
     firstOpen === 0 ? exercise.warmups.findIndex((warmup) => !warmup.completed) : -1
   const nextIsWarmup = nextWarmupIndex !== -1
-  // When every work set is logged, show the completed lift's last set rather
-  // than dropping the reps and set count from the panel.
   const nextSetIndex = firstOpen === -1 ? exercise.sets.length - 1 : firstOpen
   const nextSet = exercise.sets[nextSetIndex]
-  // A short set is made up on the AMRAP, so the card asks for the catch-up count.
-  // T3 asks for that set's own target instead: 15, 15, then a 25 rep AMRAP.
   const need = repsToCatchUp(exercise.sets, nextSetIndex, exercise.tier)
   const nextTarget = nextSet?.amrap ? Math.max(nextSet.target, need) : nextSet?.target
   const nextWeight = nextIsWarmup ? exercise.warmups[nextWarmupIndex].weight : exercise.weight
@@ -72,15 +59,14 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
     : nextSet
       ? `Set ${nextSetIndex + 1}/${exercise.sets.length}${catchingUp ? ' · catch-up' : ''}`
       : undefined
-  // Reuse the plates left on the bar by the step before the next one. Work
-  // sets assume a stripped bar, so nothing carries over from the last warmup.
   const previousIndex = nextIsWarmup ? nextWarmupIndex - 1 : -1
   const previousPlates =
     plateLoads && previousIndex >= 0 ? plateLoads[previousIndex].perSide : []
 
   const logSet = (reps: number) => {
     dispatch({ type: 'recordSet', exerciseIndex: index, setIndex: nextSetIndex, reps })
-    onSetLogged(exercise.tier)
+    hapticTap()
+    startRest(exercise.tier)
   }
 
   const completeWarmup = () => {
@@ -90,19 +76,17 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
       warmupIndex: nextWarmupIndex,
       completed: true,
     })
-    // Finishing the ramp starts the rest before the first work set.
+    hapticSuccess()
     if (
       exercise.sets.some((set) => !isSetLogged(set)) &&
       finishesWarmupRamp(exercise.warmups, nextWarmupIndex)
     ) {
-      onSetLogged(exercise.tier)
+      startRest(exercise.tier)
     }
   }
 
   let actions = null
   if (rest) {
-    // Rest owns the card's controls until it is done or skipped, so the timer
-    // takes the place of the disabled reps stepper and log button.
     actions = (
       <RestTimerBar
         key={rest.startedAt}
@@ -110,19 +94,19 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
         min={rest.min}
         max={rest.max}
         haptics={data.settings.haptics}
-        onDismiss={onDismissRest}
+        onDismiss={dismissRest}
       />
     )
   } else if (nextIsWarmup) {
     actions = (
-      <button
-        type="button"
-        className="mark ok"
-        aria-label={`Mark warmup ${nextWarmupIndex + 1} complete`}
-        onClick={completeWarmup}
-      >
-        <CheckIcon />
-      </button>
+      <Button
+        variant="ghost"
+        compact
+        icon={<CheckIcon size={18} color={colors.ok} />}
+        accessibilityLabel={`Mark warmup ${nextWarmupIndex + 1} complete`}
+        onPress={completeWarmup}
+        style={styles.mark}
+      />
     )
   } else if (nextSet && firstOpen !== -1) {
     actions = (
@@ -135,7 +119,7 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
   }
 
   return (
-    <div className="bar-panel">
+    <View style={styles.wrap}>
       <PlateBreakdown
         liftId={exercise.liftId}
         weight={nextWeight}
@@ -145,47 +129,57 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
         setLabel={setLabel}
         actions={actions}
       />
-    </div>
+    </View>
   )
 }
 
 interface RepLogProps {
-  /** Reps to start at: the set target, or the catch-up count on the AMRAP. */
   defaultReps: number
   onLog: (reps: number) => void
 }
 
-/** Compact rep entry for the pinned card: every set records how many reps it got. */
+/** Compact rep entry for the pinned card: every set records its actual reps. */
 function RepLog({ defaultReps, onLog }: RepLogProps) {
-  const [draft, setDraft] = useState<number | null>(null)
-  const reps = draft ?? defaultReps
-
-  const bump = (delta: number) => setDraft(Math.max(0, Math.min(99, reps + delta)))
+  const [reps, setReps] = useState(defaultReps)
 
   return (
     <>
-      <div className="stepper">
-        <button type="button" onClick={() => bump(-1)} aria-label="Decrease reps">
-          −
-        </button>
-        <input
-          type="text"
-          inputMode="numeric"
-          value={reps}
-          aria-label="AMRAP reps"
-          onFocus={(event) => event.currentTarget.select()}
-          onChange={(event) => {
-            const parsed = Number(event.target.value.replace(/[^0-9]/g, ''))
-            setDraft(Number.isFinite(parsed) ? Math.min(99, parsed) : 0)
-          }}
+      <View style={styles.repLog}>
+        <RepStepper value={reps} onChange={setReps} compact accessibilityLabel="AMRAP reps" />
+        <Button
+          label="Log"
+          variant="ghost"
+          compact
+          onPress={() => onLog(reps)}
+          style={styles.logButton}
         />
-        <button type="button" onClick={() => bump(1)} aria-label="Increase reps">
-          +
-        </button>
-      </div>
-      <button type="button" className="btn btn-ghost log-btn" onClick={() => onLog(reps)}>
-        Log
-      </button>
+      </View>
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  wrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: 2,
+    paddingBottom: 10,
+    backgroundColor: colors.bg,
+  },
+  mark: {
+    width: 46,
+    minHeight: 38,
+    paddingHorizontal: 0,
+  },
+  repLog: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  logButton: {
+    minWidth: 64,
+    minHeight: 38,
+  },
+  hidden: {
+    display: 'none',
+  },
+})
