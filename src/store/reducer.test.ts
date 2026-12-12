@@ -73,7 +73,8 @@ describe('reducer session lifecycle', () => {
     expect(state.nextDayIndex).toBe(1)
     expect(state.tracks['squat:T1']).toEqual({ weight: 145, stage: 0 })
     expect(state.tracks['bench:T2']).toEqual({ weight: 60, stage: 0 })
-    expect(state.tracks['latpulldown:T3']).toEqual({ weight: 70, stage: 0 })
+    // T3 earns its 5 lb jump on 15 + 15 + 25, which the clean log clears.
+    expect(state.tracks['latpulldown:T3']).toEqual({ weight: 75, stage: 0 })
     expect(state.lastSummaryId).toBe(state.sessions[0].id)
 
     const squat = state.sessions[0].exercises[0]
@@ -475,11 +476,15 @@ describe('reducer T3 accessories', () => {
     expect(state.tracks['latpulldown:T3'].weight).toBe(0)
 
     state = reducer(state, { type: 'startSession' })
-    for (const index of [0, 1, 2]) state = logExercise(state, index, true)
+    state = logExercise(state, 0, true)
+    state = logExercise(state, 1, true)
+    // The accessory misses its rep line, so 0 lb holds.
+    state = logExercise(state, 2, false)
     state = reducer(state, { type: 'finishSession' })
 
     expect(state.tracks['latpulldown:T3'].weight).toBe(0)
     expect(state.sessions[0].exercises[2].weight).toBe(0)
+    expect(state.sessions[0].exercises[2].outcome?.action).toBe('none')
   })
 
   it('ignores blank and duplicate creations', () => {

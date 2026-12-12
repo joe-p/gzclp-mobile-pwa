@@ -13,6 +13,7 @@ import {
   sessionProgress,
   setsPassed,
   stageRepsTarget,
+  t3EarnsIncrease,
 } from './session'
 
 describe('createSession', () => {
@@ -32,7 +33,8 @@ describe('createSession', () => {
     expect(session.exercises[0].sets[4].target).toBe(3)
     expect(session.exercises[0].sets.every((set) => set.reps === null)).toBe(true)
     expect(session.exercises[1].sets).toHaveLength(3)
-    expect(session.exercises[2].sets[2].target).toBe(15)
+    // T3 earns weight on 15 + 15 + 25, so its AMRAP asks for 25.
+    expect(session.exercises[2].sets.map((set) => set.target)).toEqual([15, 15, 25])
     expect(session.exerciseIndex).toBe(0)
     expect(isSessionComplete(session)).toBe(false)
   })
@@ -85,7 +87,7 @@ describe('set recording', () => {
 
     // Three more sets of 3 after a set of 2 means the AMRAP needs 4 to reach 15.
     const ready = logRange(short, 0, () => 3, 3, 1)
-    expect(repsToCatchUp(ready.exercises[0].sets, 4)).toBe(4)
+    expect(repsToCatchUp(ready.exercises[0].sets, 4, 'T1')).toBe(4)
   })
 
   it('clamps reps to whole numbers from 0 up', () => {
@@ -103,7 +105,7 @@ describe('set recording', () => {
     const sets = session.exercises[0].sets
     expect(stageRepsTarget(sets)).toBe(15)
     expect(loggedReps(sets)).toBe(11)
-    expect(repsToCatchUp(sets, 4)).toBe(4)
+    expect(repsToCatchUp(sets, 4, 'T1')).toBe(4)
     expect(setsPassed(sets)).toBe(false)
 
     const caughtUp = recordSetResult(session, 0, 4, 4)
@@ -117,6 +119,21 @@ describe('set recording', () => {
     session = recordSetResult(session, 1, 1, 9)
     session = recordSetResult(session, 1, 2, 11)
     expect(setsPassed(session.exercises[1].sets)).toBe(true)
+  })
+
+  it('asks T3 for each set\'s own target instead of a catch-up count', () => {
+    let session = recordSetResult(base(), 2, 0, 12)
+    session = recordSetResult(session, 2, 1, 15)
+    // The AMRAP still owes 25: it cannot cover the reps the first set lost.
+    expect(repsToCatchUp(session.exercises[2].sets, 2, 'T3')).toBe(25)
+
+    const done = recordSetResult(session, 2, 2, 30)
+    expect(t3EarnsIncrease(done.exercises[2].sets)).toBe(false)
+
+    let clean = recordSetResult(base(), 2, 0, 15)
+    clean = recordSetResult(clean, 2, 1, 15)
+    clean = recordSetResult(clean, 2, 2, 25)
+    expect(t3EarnsIncrease(clean.exercises[2].sets)).toBe(true)
   })
 
   it('derives e1RM from the AMRAP rep count', () => {

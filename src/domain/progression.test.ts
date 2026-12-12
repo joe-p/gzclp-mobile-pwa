@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { applyProgression, exerciseSucceeded } from './progression'
 import { epley1rm } from './onerm'
-import { incrementFor, stageSpec, trackKey } from './program'
+import { incrementFor, stageSpec, trackKey, workSetTarget } from './program'
 import type { ExerciseRecord, SetRecord, Tier } from './types'
 
 function makeRecord(tier: Tier, weight: number, reps: (number | null)[]): ExerciseRecord {
-  const sets: SetRecord[] = reps.map((count, index) => ({
-    target: 3,
-    reps: count,
-    amrap: index === reps.length - 1,
-  }))
+  const spec = stageSpec(tier, 0)
+  const sets: SetRecord[] = reps.map((count, index) => {
+    const amrap = index === reps.length - 1
+    return { target: workSetTarget(tier, spec, amrap), reps: count, amrap }
+  })
   return { liftId: 'squat', tier, weight, stage: 0, warmups: [], sets, e1rm: null, outcome: null }
 }
 
@@ -22,6 +22,17 @@ describe('exerciseSucceeded', () => {
     expect(exerciseSucceeded(makeRecord('T1', 135, [3, 2, 3]))).toBe(false)
     expect(exerciseSucceeded(makeRecord('T1', 135, [3, null, 3]))).toBe(false)
     expect(exerciseSucceeded(makeRecord('T1', 135, []))).toBe(false)
+  })
+
+  it('judges T3 on 15 + 15 + 25, with no make-up on the AMRAP', () => {
+    expect(exerciseSucceeded(makeRecord('T3', 95, [15, 15, 25]))).toBe(true)
+    expect(exerciseSucceeded(makeRecord('T3', 95, [15, 15, 30]))).toBe(true)
+    // 45 reps in total, but the AMRAP never cleared 25.
+    expect(exerciseSucceeded(makeRecord('T3', 95, [15, 15, 15]))).toBe(false)
+    // A short set cannot be covered by extra AMRAP reps, unlike T1/T2.
+    expect(exerciseSucceeded(makeRecord('T3', 95, [14, 15, 30]))).toBe(false)
+    expect(exerciseSucceeded(makeRecord('T3', 95, [15, 15, 24]))).toBe(false)
+    expect(exerciseSucceeded(makeRecord('T3', 95, [15, 15, null]))).toBe(false)
   })
 })
 
@@ -84,14 +95,20 @@ describe('applyProgression', () => {
     expect(reset.weightAfter).toBe(105) // 115 * 0.9 = 103.5 -> 105
   })
 
-  it('never auto-progresses T3 accessories', () => {
+  it('adds 5 lb to a T3 accessory that clears 15 + 15 + 25', () => {
     const success = applyProgression('row', 'T3', { weight: 95, stage: 0 }, true)
-    expect(success.action).toBe('none')
-    expect(success.weightAfter).toBe(95)
+    expect(success.action).toBe('increase')
+    expect(success.weightAfter).toBe(100)
+    expect(success.stageAfter).toBe(0)
+    expect(success.setsAfter).toBe(3)
+    expect(success.repsAfter).toBe(15)
+  })
 
+  it('holds a T3 accessory that misses its rep line', () => {
     const missed = applyProgression('row', 'T3', { weight: 95, stage: 0 }, false)
     expect(missed.action).toBe('none')
     expect(missed.weightAfter).toBe(95)
+    expect(missed.stageAfter).toBe(0)
   })
 })
 
@@ -107,7 +124,11 @@ describe('program helpers', () => {
   it('uses 10 lb increments only for lower-body T1/T2 lifts', () => {
     expect(incrementFor('squat', 'T1')).toBe(10)
     expect(incrementFor('bench', 'T2')).toBe(5)
-    expect(incrementFor('row', 'T3')).toBe(0)
+    expect(incrementFor('row', 'T3')).toBe(5)
+    expect(incrementFor('squat', 'T3')).toBe(5)
+    expect(workSetTarget('T3', { sets: 3, reps: 15 }, true)).toBe(25)
+    expect(workSetTarget('T3', { sets: 3, reps: 15 }, false)).toBe(15)
+    expect(workSetTarget('T1', { sets: 5, reps: 3 }, true)).toBe(3)
   })
 })
 

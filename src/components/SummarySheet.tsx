@@ -1,5 +1,5 @@
 import { describeOutcome } from '../domain/progression'
-import { programDays, resolveLift, schemeLabel, stageSpec } from '../domain/program'
+import { programDays, resolveLift, schemeLabel, stageSpec, t3TargetLabel } from '../domain/program'
 import { levelForLift } from '../domain/standards'
 import type { SessionRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
@@ -21,8 +21,8 @@ export function SummarySheet({ session }: { session: SessionRecord }) {
           {day.label} · {day.focus}
         </h2>
         <p className="muted small">
-          {increased} of {session.exercises.length} lifts move up next session. T3 accessories stay at
-          the same weight.
+          {increased} of {session.exercises.length} lifts move up next session. T3 adds 5 lb at{' '}
+          {t3TargetLabel()} and holds otherwise.
         </p>
 
         <ul className="summary-list">

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describeOutcome, applyProgression, exerciseSucceeded } from '../domain/progression'
-import { resolveLift, schemeLabel, stageSpec } from '../domain/program'
+import { resolveLift, schemeLabel, stageSpec, t3TargetLabel } from '../domain/program'
 import { isSetLogged, loggedReps, setHitTarget, stageRepsTarget } from '../domain/session'
 import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
@@ -33,7 +33,9 @@ export function ExerciseCard({
   const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
   const complete = firstOpen === -1
   // The stage is judged on total reps, so the lift only passes once the sum clears.
+  // T3 is judged on 15 + 15 + 25 instead, which is what `exerciseSucceeded` checks.
   const passed = exerciseSucceeded(exercise)
+  const isT3 = exercise.tier === 'T3'
   const reps = { logged: loggedReps(exercise.sets), target: stageRepsTarget(exercise.sets) }
   const outcome = complete
     ? applyProgression(
@@ -62,7 +64,7 @@ export function ExerciseCard({
           </span>
           <span className="exercise-sub">
             <span className="exercise-stage">
-              {exercise.tier === 'T3' ? 'accessory' : `stage ${exercise.stage + 1}/3`}
+              {isT3 ? `accessory · ${t3TargetLabel()} adds 5 lb` : `stage ${exercise.stage + 1}/3`}
             </span>
           </span>
         </span>
@@ -155,9 +157,15 @@ export function ExerciseCard({
             <span className="progress-note">
               {complete
                 ? passed
-                  ? 'stage hit'
-                  : `${reps.target - reps.logged} short`
-                : 'stage total'}
+                  ? isT3
+                    ? 'adds 5 lb'
+                    : 'stage hit'
+                  : isT3
+                    ? 'holds weight'
+                    : `${reps.target - reps.logged} short`
+                : isT3
+                  ? `${t3TargetLabel()} target`
+                  : 'stage total'}
             </span>
           </div>
         </div>

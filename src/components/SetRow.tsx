@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { setHitTarget } from '../domain/session'
-import type { SetRecord } from '../domain/types'
+import type { SetRecord, Tier } from '../domain/types'
 
 interface SetRowProps {
   index: number
   set: SetRecord
+  tier: Tier
   e1rm: number | null
   /** True while an earlier set still needs a result, so this set cannot be logged yet. */
   locked: boolean
@@ -14,6 +15,8 @@ interface SetRowProps {
   need: number
   /** Reps logged across the lift so far, and the stage's total rep target. */
   totals: { logged: number; target: number }
+  /** True when the whole lift cleared the rule that earns its next weight. */
+  passed: boolean
   /** True while this set is the next one up but rest is still running. */
   resting?: boolean
   onLog: (reps: number | null) => void
@@ -22,16 +25,19 @@ interface SetRowProps {
 /**
  * One work set. Every set records reps, because GZCLP judges a stage by the
  * total reps across all sets: a set that comes up short is made up by a larger
- * AMRAP rather than failing the lift on its own.
+ * AMRAP rather than failing the lift on its own. T3 sets have no make-up, so a
+ * short set there holds the weight.
  */
 export function SetRow({
   index,
   set,
+  tier,
   e1rm,
   locked,
   waitingOn,
   need,
   totals,
+  passed,
   resting = false,
   onLog,
 }: SetRowProps) {
@@ -50,7 +56,14 @@ export function SetRow({
   // Reps the earlier sets lost, which only the closing AMRAP can make up.
   const catchUp = set.amrap ? Math.max(0, need - set.target) : 0
   const short = Math.max(0, totals.target - totals.logged)
-  const passed = totals.logged >= totals.target
+  // T3 is judged per set, not on the total, so the lift decides whether it passed.
+  const amrapNote = passed
+    ? tier === 'T3'
+      ? 'adds 5 lb'
+      : 'stage hit'
+    : tier === 'T3'
+      ? 'holds weight'
+      : `${short} short`
 
   const bump = (delta: number) => setDraft(Math.max(0, Math.min(99, reps + delta)))
 
@@ -140,8 +153,7 @@ export function SetRow({
         >
           {set.amrap ? (
             <span>
-              Total {totals.logged}/{totals.target} reps
-              {passed ? ' · stage hit' : ` · ${short} short`}
+              Total {totals.logged}/{totals.target} reps · {amrapNote}
             </span>
           ) : setHitTarget(set) ? (
             <span>
@@ -152,7 +164,10 @@ export function SetRow({
             </span>
           ) : (
             <span>
-              {set.reps} reps · {set.target - (set.reps ?? 0)} short — make it up on the AMRAP
+              {set.reps} reps · {set.target - (set.reps ?? 0)} short
+              {tier === 'T3'
+                ? ' — every set needs its target to add weight'
+                : ' — make it up on the AMRAP'}
             </span>
           )}
           {set.amrap && e1rm !== null && <span className="e1rm">e1RM {e1rm} lb</span>}

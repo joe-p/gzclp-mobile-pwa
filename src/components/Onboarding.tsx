@@ -72,8 +72,8 @@ export function Onboarding() {
         <section className="card">
           <h2 className="card-title">T3 · accessories</h2>
           <p className="muted small">
-            3×15+. No automatic weight changes — chase reps, then add weight. Add or remove
-            accessories per day later in Settings.
+            3×15+. Hit 15 + 15 + 25 (every set at target, the AMRAP past 25) to add 5 lb; missing
+            any set holds the weight. Add or remove accessories per day later in Settings.
           </p>
           <TrackWeightList
             tier="T3"

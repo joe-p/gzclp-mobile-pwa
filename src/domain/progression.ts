@@ -1,5 +1,5 @@
-import { incrementFor, schemeLabel, stageSpec, stagesForTier } from './program'
-import { setsPassed } from './session'
+import { incrementFor, schemeLabel, stageSpec, stagesForTier, t3TargetLabel } from './program'
+import { setsPassed, t3EarnsIncrease } from './session'
 import type { ExerciseRecord, LiftId, ProgressionOutcome, Tier, TrackState } from './types'
 import { formatWeight, roundToIncrement } from './units'
 
@@ -8,9 +8,11 @@ const MIN_RESET_WEIGHT = 45
 
 /**
  * A stage is judged on total reps across its sets, so a set that came up short
- * can be made up by extra reps on the AMRAP.
+ * can be made up by extra reps on the AMRAP. T3 is the exception: it needs
+ * 15 + 15 + 25, so no set can lean on another.
  */
 export function exerciseSucceeded(record: ExerciseRecord): boolean {
+  if (record.tier === 'T3') return t3EarnsIncrease(record.sets)
   return setsPassed(record.sets)
 }
 
@@ -20,7 +22,7 @@ export function exerciseSucceeded(record: ExerciseRecord): boolean {
  * Success: add the lift increment and stay in the current rep scheme.
  * Failure: move to the next rep scheme at the same weight. Failing the final
  * stage resets to the first scheme at ~90% of the working weight.
- * T3 accessories never change automatically.
+ * T3 accessories add 5 lb once they clear 15/15/25 and hold otherwise.
  */
 export function applyProgression(
   liftId: LiftId,
@@ -45,7 +47,21 @@ export function applyProgression(
     repsAfter: before.reps,
   })
 
-  if (tier === 'T3') return unchanged('none')
+  if (tier === 'T3') {
+    if (!success) return unchanged('none')
+    return {
+      success,
+      action: 'increase',
+      weightBefore,
+      weightAfter: weightBefore + incrementFor(liftId, tier),
+      stageBefore: track.stage,
+      stageAfter: track.stage,
+      setsBefore: before.sets,
+      repsBefore: before.reps,
+      setsAfter: before.sets,
+      repsAfter: before.reps,
+    }
+  }
 
   if (success) {
     const increment = incrementFor(liftId, tier)
@@ -125,9 +141,9 @@ export function describeOutcome(outcome: ProgressionOutcome): OutcomeDescription
       }
     default:
       return {
-        tone: 'muted',
-        title: `${formatWeight(outcome.weightAfter)} lb`,
-        detail: 'accessory',
+        tone: 'miss',
+        title: `hold ${formatWeight(outcome.weightAfter)} lb`,
+        detail: `needs ${t3TargetLabel()}`,
       }
   }
 }

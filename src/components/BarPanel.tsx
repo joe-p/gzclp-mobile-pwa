@@ -57,7 +57,8 @@ export function BarPanel({ rest, onDismissRest, onSetLogged }: BarPanelProps) {
   const nextSetIndex = firstOpen === -1 ? exercise.sets.length - 1 : firstOpen
   const nextSet = exercise.sets[nextSetIndex]
   // A short set is made up on the AMRAP, so the card asks for the catch-up count.
-  const need = repsToCatchUp(exercise.sets, nextSetIndex)
+  // T3 asks for that set's own target instead: 15, 15, then a 25 rep AMRAP.
+  const need = repsToCatchUp(exercise.sets, nextSetIndex, exercise.tier)
   const nextTarget = nextSet?.amrap ? Math.max(nextSet.target, need) : nextSet?.target
   const nextWeight = nextIsWarmup ? exercise.warmups[nextWarmupIndex].weight : exercise.weight
   const repsLabel = nextIsWarmup

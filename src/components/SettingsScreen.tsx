@@ -296,8 +296,8 @@ export function SettingsScreen() {
 
         <h3 className="settings-subtitle">T3 · accessories</h3>
         <p className="muted small">
-          3×15+. No automatic weight changes — chase reps, then add weight. Pick which days run
-          them below.
+          3×15+. Hit 15 + 15 + 25 (every set at target, the AMRAP past 25) to add 5 lb; missing
+          any set holds the weight. Pick which days run them below.
         </p>
         <T3LibraryList />
         <AddT3Form />

@@ -172,6 +172,26 @@ export const T2_STAGES: readonly StageSpec[] = [
 
 export const T3_STAGES: readonly StageSpec[] = [{ sets: 3, reps: 15 }]
 
+/** T3 only adds weight once its closing AMRAP clears 25 reps: 15 + 15 + 25. */
+export const T3_AMRAP_TARGET = 25
+
+/** T3's weight jump, whatever the body area. */
+export const T3_INCREMENT = 5
+
+/**
+ * Rep target for one work set. Only the T3 AMRAP asks for more than the stage
+ * reps, so 15 + 15 + 25 is what earns an accessory its 5 lb.
+ */
+export function workSetTarget(tier: Tier, spec: StageSpec, amrap: boolean): number {
+  return tier === 'T3' && amrap ? Math.max(T3_AMRAP_TARGET, spec.reps) : spec.reps
+}
+
+/** The T3 rep line that earns a weight jump, e.g. `15/15/25`. */
+export function t3TargetLabel(): string {
+  const [stage] = T3_STAGES
+  return `${stage.reps}/${stage.reps}/${T3_AMRAP_TARGET}`
+}
+
 export function stagesForTier(tier: Tier): readonly StageSpec[] {
   switch (tier) {
     case 'T1':
@@ -193,9 +213,12 @@ export function schemeLabel(sets: number, reps: number, amrap = true): string {
   return `${sets}×${reps}${amrap ? '+' : ''}`
 }
 
-/** T1/T2 add 10 lb on lower-body lifts and 5 lb on upper-body lifts. T3 has no auto-progression. */
+/**
+ * T1/T2 add 10 lb on lower-body lifts and 5 lb on upper-body lifts. T3 always
+ * adds 5 lb, and only once its 15/15/25 rep line clears.
+ */
 export function incrementFor(liftId: LiftId, tier: Tier): number {
-  if (tier === 'T3') return 0
+  if (tier === 'T3') return T3_INCREMENT
   return LIFTS[liftId as BuiltInLiftId]?.body === 'lower' ? 10 : 5
 }
 

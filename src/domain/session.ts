@@ -1,4 +1,4 @@
-import { stageSpec, trackKey } from './program'
+import { stageSpec, T3_AMRAP_TARGET, trackKey, workSetTarget } from './program'
 import { epley1rm } from './onerm'
 import { warmupRecords } from './warmup'
 import type {
@@ -7,6 +7,7 @@ import type {
   ProgramDay,
   SessionRecord,
   SetRecord,
+  Tier,
   TrackKey,
   TrackState,
   WarmupRecord,
@@ -36,11 +37,14 @@ export function createSession(
   const exercises: ExerciseRecord[] = day.slots.map((slot) => {
     const track = tracks[trackKey(slot.liftId, slot.tier)]
     const spec = stageSpec(slot.tier, track.stage)
-    const sets: SetRecord[] = Array.from({ length: spec.sets }, (_, index) => ({
-      target: spec.reps,
-      reps: null,
-      amrap: index === spec.sets - 1,
-    }))
+    const sets: SetRecord[] = Array.from({ length: spec.sets }, (_, index) => {
+      const amrap = index === spec.sets - 1
+      return {
+        target: workSetTarget(slot.tier, spec, amrap),
+        reps: null,
+        amrap,
+      }
+    })
     return {
       liftId: slot.liftId,
       tier: slot.tier,
@@ -96,11 +100,16 @@ export function loggedReps(sets: readonly SetRecord[]): number {
  * GZCLP judges a stage on total reps, not on individual sets, so reps that a
  * set came up short are made up on the AMRAP. This is the count `setIndex`
  * needs for the stage total to clear, given what the other sets logged.
+ *
+ * T3 has no make-up: every set clears its own target (15, 15, and an AMRAP of
+ * 25), so it asks only for what that set owes.
  */
-export function repsToCatchUp(sets: readonly SetRecord[], setIndex: number): number {
-  if (!sets[setIndex]) return 0
+export function repsToCatchUp(sets: readonly SetRecord[], setIndex: number, tier: Tier): number {
+  const set = sets[setIndex]
+  if (!set) return 0
+  if (tier === 'T3') return set.target
   const otherReps = sets.reduce(
-    (total, set, index) => (index === setIndex ? total : total + (set.reps ?? 0)),
+    (total, item, index) => (index === setIndex ? total : total + (item.reps ?? 0)),
     0,
   )
   return Math.max(0, stageRepsTarget(sets) - otherReps)
@@ -109,6 +118,18 @@ export function repsToCatchUp(sets: readonly SetRecord[], setIndex: number): num
 /** A lift clears its stage when every set is logged and the total reps are met. */
 export function setsPassed(sets: readonly SetRecord[]): boolean {
   return sets.length > 0 && sets.every(isSetLogged) && loggedReps(sets) >= stageRepsTarget(sets)
+}
+
+/**
+ * T3 earns its 5 lb jump with 15 + 15 + 25: every set logged at its target and
+ * the closing AMRAP past 25. Unlike T1/T2, a short set cannot be made up on the
+ * AMRAP, so one missed set is enough to hold the weight.
+ */
+export function t3EarnsIncrease(sets: readonly SetRecord[]): boolean {
+  if (sets.length === 0) return false
+  if (!sets.every(setHitTarget)) return false
+  const last = sets[sets.length - 1]
+  return last.reps !== null && last.reps >= T3_AMRAP_TARGET
 }
 
 export function isSessionComplete(session: SessionRecord): boolean {

@@ -28,7 +28,9 @@ linear progression program. Built to be used one-handed between sets.
     or 10 lb (lower body).
   - Fall short of the stage total → move to the next rep scheme at the same weight.
   - Fail the final scheme → reset to the first scheme at ~90% of the working weight.
-  - T3 accessories never change weight automatically.
+  - T3 accessories add 5 lb once they clear 15 + 15 + 25 (every set at 15 reps and the AMRAP at
+    25); missing any set holds the weight. T3 has no make-up — a short set cannot be covered by
+    extra AMRAP reps.
 - **Plate loading.** Enter the bar weight and how many pairs of each plate you own during onboarding
   or in Settings. Every exercise shows the plates to put on each side for its working weight, and
   warns when your rack can't make the exact jump.
@@ -51,7 +53,7 @@ linear progression program. Built to be used one-handed between sets.
 
 ## The program
 
-| Day | T1 (5×3 → 6×2 → 10×1) | T2 (3×10 → 3×8 → 3×6) | T3 (3×15+) |
+| Day | T1 (5×3 → 6×2 → 10×1) | T2 (3×10 → 3×8 → 3×6) | T3 (15 + 15 + 25 → +5 lb) |
 | --- | ---------------------- | ---------------------- | ---------- |
 | A1  | Squat                  | Bench Press            | Lat Pulldown |
 | B1  | Overhead Press         | Deadlift               | Barbell Row |
