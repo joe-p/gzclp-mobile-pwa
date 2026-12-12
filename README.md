@@ -141,6 +141,19 @@ plugins.
 (`cannot find 'axisBehavior' in scope`). Delete the patch once an SDK 58 release of
 `expo-dev-launcher` contains the fix.
 
+`node_modules/expo-sqlite/ios/sqlite3.{c,h}` do not exist until `pod install` copies them out of
+`vendor/sqlite3/`. Building the pod before that makes its umbrella header resolve to the iOS SDK's
+unprefixed `sqlite3.h`, which fails with dozens of `cannot find 'exsqlite3_*' in scope` errors —
+and the bad clang module is cached in the *shared* `DerivedData/ModuleCache.noindex`, so it keeps
+failing after `pod install` (expo/expo#53481). `expo run:ios` skips `pod install` when the Podfile
+is unchanged, which is exactly what happens after `npm ci`. Recovery:
+
+```bash
+npx expo prebuild --platform ios --clean && (cd ios && pod install)
+rm -rf ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex ~/Library/Developer/Xcode/DerivedData/GZCLPTracker-*
+npx expo run:ios --device
+```
+
 ## Migrating from the PWA
 
 The backup format is unchanged. In the old PWA, use **Settings → Data → Export**. In the native app,
