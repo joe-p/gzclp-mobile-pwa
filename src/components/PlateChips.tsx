@@ -1,9 +1,10 @@
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { computePlateLoad, isBarbellLift } from '../domain/plates'
 import type { LiftId } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { plateChipVisual, radius } from '../theme'
+import { plateChipVisual, radius, useStyles } from '../theme'
+import type { Colors } from '../theme'
 import { AppText } from './ui/AppText'
 
 interface PlateChipsProps {
@@ -18,16 +19,14 @@ interface PlateChipsProps {
  */
 export function PlateChips({ liftId, weight, name }: PlateChipsProps) {
   const { data } = useApp()
+  const styles = useStyles(createStyles)
 
   if (!isBarbellLift(data.lifts[liftId])) return null
 
   const load = computePlateLoad(weight, data.settings.plates)
 
   return (
-    <View
-      accessibilityLabel={`Plates per side for ${name}`}
-      style={styles.wrap}
-    >
+    <View accessibilityLabel={`Plates per side for ${name}`} style={styles.wrap}>
       {load.belowBar ? (
         <AppText variant="tiny" tone="dim" style={styles.note}>
           Lighter than bar
@@ -54,7 +53,7 @@ export function PlateChips({ liftId, weight, name }: PlateChipsProps) {
         </View>
       )}
       {!load.exact && !load.belowBar && (
-        <AppText variant="tiny" style={styles.warn}>
+        <AppText variant="tiny" tone="short" style={styles.warn}>
           Short {formatWeight(load.shortPerSide * 2)} lb
         </AppText>
       )}
@@ -62,19 +61,19 @@ export function PlateChips({ liftId, weight, name }: PlateChipsProps) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (_colors: Colors) => StyleSheet.create({
   wrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'flex-end' as const,
     gap: 5,
     marginTop: 7,
   },
   list: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
     gap: 4,
   },
   chip: {
@@ -82,22 +81,21 @@ const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 5,
     borderRadius: radius.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   chipText: {
-    fontSize: 9.5,
+    fontSize: 10,
     lineHeight: 12,
-    fontWeight: '900',
-    fontVariant: ['tabular-nums'],
+    fontWeight: '600' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   note: {
-    fontWeight: '600',
-    fontSize: 10.5,
+    fontWeight: '500' as const,
+    fontSize: 11,
   },
   warn: {
-    color: '#ffc46b',
-    fontWeight: '700',
-    fontSize: 10.5,
+    fontWeight: '600' as const,
+    fontSize: 11,
   },
 })

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import {
   MAX_PLATE_PAIRS,
   STANDARD_PLATE_SIZES,
@@ -9,7 +9,8 @@ import {
 } from '../../domain/plates'
 import type { PlateInventory } from '../../domain/types'
 import { formatWeight } from '../../domain/units'
-import { colors, plateVisual, spacing } from '../../theme'
+import { hairline, plateVisual, spacing, useStyles } from '../../theme'
+import type { Colors } from '../../theme'
 import { AppText } from '../ui/AppText'
 import { PairStepper, WeightInput } from '../ui/Steppers'
 
@@ -24,6 +25,7 @@ interface PlateInventoryEditorProps {
  * "I don't have these".
  */
 export function PlateInventoryEditor({ value, onChange }: PlateInventoryEditorProps) {
+  const styles = useStyles(createStyles)
   const inventory = normalizePlateInventory(value)
   const total = totalPlateWeight(inventory)
 
@@ -90,7 +92,7 @@ export function PlateInventoryEditor({ value, onChange }: PlateInventoryEditorPr
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   editor: {
     gap: spacing.lg,
     marginTop: spacing.md,
@@ -101,7 +103,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     paddingBottom: spacing.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: hairline,
     borderBottomColor: colors.line,
   },
   barLabel: {
@@ -109,8 +111,8 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   barTitle: {
-    fontWeight: '700',
-    fontSize: 13.5,
+    fontWeight: '500',
+    fontSize: 14.5,
   },
   list: {
     gap: spacing.sm,
@@ -131,8 +133,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   swatchText: {
-    fontSize: 9.5,
-    fontWeight: '900',
+    fontSize: 10,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   rowText: {
@@ -141,7 +143,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   rowTitle: {
-    fontWeight: '700',
-    fontSize: 13,
+    fontWeight: '500',
+    fontSize: 14.5,
   },
 })

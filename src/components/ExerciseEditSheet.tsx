@@ -1,11 +1,12 @@
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, View, StyleSheet } from 'react-native'
 import { exerciseSucceeded } from '../domain/progression'
 import { resolveLift, schemeLabel, stageSpec, t3TargetLabel } from '../domain/program'
 import { isSetLocked, isSetLogged, loggedReps, repsToCatchUp, stageRepsTarget } from '../domain/session'
 import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { colors, spacing } from '../theme'
+import { spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { XIcon } from './icons'
 import { SetRow } from './SetRow'
 import { WarmupRow } from './WarmupRow'
@@ -31,6 +32,8 @@ export function ExerciseEditSheet({
   onToggleWarmup,
 }: ExerciseEditSheetProps) {
   const { data } = useApp()
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const lift = resolveLift(data.lifts, exercise.liftId)
   const spec = stageSpec(exercise.tier, exercise.stage)
   const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
@@ -100,7 +103,7 @@ export function ExerciseEditSheet({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (_colors: Colors) => StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'flex-start',

@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { colors, radius, spacing } from '../../theme'
+import { Pressable, ScrollView, View, StyleSheet } from 'react-native'
+import { hairline, radius, spacing, useStyles, useTheme } from '../../theme'
+import type { Colors } from '../../theme'
 import { CheckIcon } from '../icons'
 import { AppText } from './AppText'
 import { Sheet } from './Sheet'
@@ -29,6 +30,9 @@ export function OptionSheet({
   onSelect,
   onClose,
 }: OptionSheetProps) {
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
+
   return (
     <Sheet visible={visible} onClose={onClose}>
       <AppText variant="cardTitle" style={styles.title}>
@@ -40,7 +44,7 @@ export function OptionSheet({
         </AppText>
       ) : (
         <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
-          {options.map((option) => {
+          {options.map((option, index) => {
             const selected = option.value === selectedValue
             return (
               <Pressable
@@ -53,7 +57,7 @@ export function OptionSheet({
                 }}
                 style={({ pressed }) => [
                   styles.row,
-                  selected && styles.selected,
+                  index > 0 && styles.divider,
                   pressed && styles.pressed,
                 ]}
               >
@@ -62,12 +66,12 @@ export function OptionSheet({
                     {option.label}
                   </AppText>
                   {option.detail && (
-                    <AppText variant="tiny" tone="dim">
+                    <AppText variant="tiny" tone="muted">
                       {option.detail}
                     </AppText>
                   )}
                 </View>
-                {selected && <CheckIcon size={18} color={colors.accent} />}
+                {selected && <CheckIcon size={20} color={colors.accent} />}
               </Pressable>
             )
           })}
@@ -77,7 +81,7 @@ export function OptionSheet({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   title: {
     marginBottom: spacing.md,
   },
@@ -85,26 +89,28 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   row: {
-    minHeight: 52,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
+    minHeight: 48,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.xs,
   },
-  selected: {
-    backgroundColor: colors.accentSoft,
+  divider: {
+    borderTopWidth: hairline,
+    borderTopColor: colors.line,
+    borderRadius: 0,
   },
   rowText: {
     flex: 1,
     gap: 2,
   },
   rowLabel: {
-    fontWeight: '700',
+    fontWeight: '500',
   },
   pressed: {
-    opacity: 0.7,
+    backgroundColor: colors.surface2,
   },
   empty: {
     marginBottom: spacing.lg,

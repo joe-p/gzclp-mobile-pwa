@@ -32,6 +32,25 @@ describe('migrate', () => {
     expect(data?.settings.haptics).toBe(true)
   })
 
+  it('defaults the appearance preference to system and honors explicit modes', () => {
+    const legacy = migrate({ version: 1, settings: { setupComplete: true }, tracks: {} })
+    expect(legacy?.settings.theme).toBe('system')
+
+    const dark = migrate({
+      version: 1,
+      settings: { setupComplete: true, theme: 'dark' },
+      tracks: {},
+    })
+    expect(dark?.settings.theme).toBe('dark')
+
+    const bogus = migrate({
+      version: 1,
+      settings: { setupComplete: true, theme: 'sepia' },
+      tracks: {},
+    })
+    expect(bogus?.settings.theme).toBe('system')
+  })
+
   it('upgrades a legacy single rest time to a range on every tier', () => {
     const data = migrate({
       version: 1,

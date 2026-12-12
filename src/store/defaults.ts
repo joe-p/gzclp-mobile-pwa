@@ -19,6 +19,7 @@ export function cloneRestByTier(source: RestByTier = DEFAULT_REST_BY_TIER): Rest
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  theme: 'system',
   restByTier: cloneRestByTier(),
   plates: defaultPlateInventory(),
   setupComplete: false,

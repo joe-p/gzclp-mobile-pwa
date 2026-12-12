@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { AppState, StyleSheet, View } from 'react-native'
+import { AppState, View, StyleSheet } from 'react-native'
 import { restStatus } from '../domain/rest'
 import type { RestPhase } from '../domain/rest'
 import { formatDuration } from '../domain/units'
 import { confirmAction } from '../platform/confirm'
 import { hapticSuccess, hapticWarning } from '../platform/haptics'
-import { colors, radius, spacing } from '../theme'
+import { radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { AppText } from './ui/AppText'
 import { Button } from './ui/Button'
 
@@ -26,6 +27,8 @@ const PHASE_LABELS: Record<RestPhase, string> = {
 export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTimerBarProps) {
   const [now, setNow] = useState(() => Date.now())
   const lastPhaseRef = useRef<RestPhase | null>(null)
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
 
   useEffect(() => {
     const tick = () => setNow(Date.now())
@@ -85,12 +88,7 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
             styles.progress,
             {
               width: `${status.progress * 100}%`,
-              backgroundColor:
-                status.phase === 'ready'
-                  ? colors.accent
-                  : maxed
-                    ? colors.miss
-                    : 'rgba(201, 247, 92, 0.55)',
+              backgroundColor: maxed ? colors.miss : colors.accent,
             },
           ]}
         />
@@ -99,30 +97,25 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
             variant="caption"
             style={[
               styles.label,
-              status.phase === 'ready' && { color: colors.accent },
-              maxed && { color: colors.miss },
+              status.phase === 'ready' && styles.accentText,
+              maxed && styles.missText,
             ]}
           >
             {PHASE_LABELS[status.phase]}
           </AppText>
           <View style={styles.line}>
             <AppText
+              variant="number"
               style={[
                 styles.time,
-                status.phase === 'ready' && { color: colors.accent },
-                maxed && { color: colors.miss },
+                status.phase === 'ready' && styles.accentText,
+                maxed && styles.missText,
               ]}
             >
               {timeLabel}
             </AppText>
             {!maxed && (
-              <AppText
-                variant="caption"
-                style={[
-                  styles.max,
-                  status.phase === 'ready' && { color: colors.accent },
-                ]}
-              >
+              <AppText variant="caption" tone="muted" style={styles.max}>
                 max {formatDuration(status.toMax)}
               </AppText>
             )}
@@ -141,66 +134,66 @@ export function RestTimerBar({ startedAt, min, max, haptics, onDismiss }: RestTi
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.sm,
   },
   timer: {
-    position: 'relative',
-    overflow: 'hidden',
-    minWidth: 118,
-    minHeight: 38,
-    paddingHorizontal: 10,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
+    position: 'relative' as const,
+    overflow: 'hidden' as const,
+    minWidth: 128,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    justifyContent: 'center' as const,
     borderRadius: radius.md,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   ready: {
-    backgroundColor: 'rgba(201, 247, 92, 0.1)',
-    borderColor: 'rgba(201, 247, 92, 0.35)',
+    backgroundColor: colors.accentSoft,
   },
   maxed: {
-    backgroundColor: 'rgba(255, 128, 128, 0.12)',
-    borderColor: 'rgba(255, 128, 128, 0.35)',
+    backgroundColor: colors.missSoft,
   },
   progress: {
-    position: 'absolute',
+    position: 'absolute' as const,
     left: 0,
     bottom: 0,
     height: 2,
+  },
+  progressReady: {
+    backgroundColor: colors.accent,
+  },
+  progressMax: {
+    backgroundColor: colors.miss,
   },
   body: {
     gap: 1,
   },
   label: {
-    fontSize: 8,
-    lineHeight: 10,
-    letterSpacing: 1,
-    color: colors.muted,
+    fontWeight: '500' as const,
   },
   line: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 5,
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    gap: 6,
   },
   time: {
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    fontSize: 16,
+    lineHeight: 20,
   },
   max: {
-    fontSize: 9,
-    lineHeight: 11,
-    fontWeight: '700',
-    color: colors.muted,
+    fontWeight: '500' as const,
+  },
+  accentText: {
+    color: colors.accent,
+  },
+  missText: {
+    color: colors.miss,
   },
   button: {
-    minWidth: 64,
-    minHeight: 38,
+    minWidth: 66,
+    minHeight: 44,
   },
 })

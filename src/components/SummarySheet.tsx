@@ -1,11 +1,12 @@
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, View, StyleSheet } from 'react-native'
 import { describeOutcome } from '../domain/progression'
 import { programDays, resolveLift, schemeLabel, stageSpec, t3TargetLabel } from '../domain/program'
 import { levelForLift } from '../domain/standards'
 import type { SessionRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { colors, spacing } from '../theme'
+import { radius, spacing, useStyles } from '../theme'
+import type { Colors } from '../theme'
 import { LevelBadge } from './StrengthStandards'
 import { AppText } from './ui/AppText'
 import { Button } from './ui/Button'
@@ -14,6 +15,7 @@ import { TierDot } from './ui/TierDot'
 
 export function SummarySheet({ session }: { session: SessionRecord }) {
   const { data, dispatch } = useApp()
+  const styles = useStyles(createStyles)
   const days = programDays(data.t3ByDay)
   const day = days.find((item) => item.id === session.dayId) ?? days[0]
   const increased = session.exercises.filter(
@@ -125,7 +127,7 @@ export function SummaryOverlay() {
   return <SummarySheet session={summary} />
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   scroll: {
     flexGrow: 0,
     flexShrink: 1,
@@ -149,9 +151,7 @@ const styles = StyleSheet.create({
   row: {
     gap: 6,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
+    borderRadius: radius.md,
     backgroundColor: colors.surface2,
   },
   head: {
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   name: {
-    fontWeight: '800',
+    fontWeight: '600',
     marginRight: 'auto',
   },
   scheme: {
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   outcomeTitle: {
-    fontWeight: '800',
+    fontWeight: '500',
   },
   metaRow: {
     flexDirection: 'row',

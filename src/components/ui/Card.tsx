@@ -1,43 +1,38 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
-import { colors, radius, spacing } from '../../theme'
+import { radius, spacing, useStyles } from '../../theme'
+import type { Colors } from '../../theme'
 
 export interface CardProps {
   children: ReactNode
+  /** Transparent, for secondary copy that does not need a grouped surface. */
   subtle?: boolean
   style?: StyleProp<ViewStyle>
   padded?: boolean
 }
 
+/** A grouped inset surface, the native equivalent of an iOS grouped cell. */
 export function Card({ children, subtle = false, style, padded = true }: CardProps) {
+  const styles = useStyles(createStyles)
   return (
-    <View style={[styles.card, subtle && styles.subtle, style]}>
-      {!subtle && (
-        <LinearGradient
-          pointerEvents="none"
-          colors={['rgba(255,255,255,0.028)', 'rgba(255,255,255,0)']}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
-      <View style={padded ? styles.content : undefined}>{children}</View>
+    <View style={[styles.card, subtle && styles.subtle, padded && styles.padded, style]}>
+      {children}
     </View>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.xl,
-    overflow: 'hidden',
+    borderRadius: radius.lg,
+    overflow: 'hidden' as const,
   },
   subtle: {
     backgroundColor: 'transparent',
+    borderRadius: 0,
   },
-  content: {
+  padded: {
     padding: spacing.lg,
   },
 })

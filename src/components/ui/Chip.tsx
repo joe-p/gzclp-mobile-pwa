@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { colors, radius, spacing } from '../../theme'
+import { radius, spacing, useStyles } from '../../theme'
+import type { Colors } from '../../theme'
 import { AppText } from './AppText'
 
 export interface ChipProps {
@@ -12,7 +13,17 @@ export interface ChipProps {
   accessibilityLabel?: string
 }
 
-export function Chip({ label, selected = false, onPress, disabled, style, accessibilityLabel }: ChipProps) {
+/** A compact tinted pill, used for tags and single-choice filters. */
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  disabled,
+  style,
+  accessibilityLabel,
+}: ChipProps) {
+  const styles = useStyles(createStyles)
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -28,39 +39,36 @@ export function Chip({ label, selected = false, onPress, disabled, style, access
         style,
       ]}
     >
-      <AppText variant="small" style={[styles.label, selected && styles.selectedLabel]}>
+      <AppText
+        variant="small"
+        tone={selected ? 'accent' : 'default'}
+        style={styles.label}
+      >
         {label}
       </AppText>
     </Pressable>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   chip: {
-    minHeight: 38,
+    minHeight: 34,
     paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderRadius: radius.md,
     backgroundColor: colors.surface2,
   },
   selected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: colors.accentSoft,
   },
   label: {
-    fontWeight: '700',
-  },
-  selectedLabel: {
-    color: colors.accentInk,
-    fontWeight: '800',
+    fontWeight: '500' as const,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.55,
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.35,
   },
 })

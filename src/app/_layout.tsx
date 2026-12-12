@@ -1,5 +1,11 @@
-import { useEffect } from 'react'
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
+import { useEffect, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+} from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { Platform } from 'react-native'
@@ -9,24 +15,11 @@ import { SummaryOverlay } from '../components/SummarySheet'
 import { AppProvider } from '../store/AppProvider'
 import { RestProvider } from '../store/RestProvider'
 import { useApp } from '../store/context'
-import { colors } from '../theme'
+import { ThemeProvider, useTheme } from '../theme/ThemeProvider'
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // The splash may already be gone during fast refresh.
 })
-
-const navigationTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: colors.bg,
-    card: colors.bg,
-    text: colors.text,
-    border: colors.line,
-    primary: colors.accent,
-    notification: colors.miss,
-  },
-}
 
 function SessionKeepAwake() {
   useEffect(() => {
@@ -51,11 +44,35 @@ function SessionKeepAwake() {
   return null
 }
 
+/** Reads the saved appearance preference and feeds the theme provider. */
+function ThemedApp({ children }: { children: ReactNode }) {
+  const { data } = useApp()
+  return <ThemeProvider preference={data.settings.theme}>{children}</ThemeProvider>
+}
+
 function RootNavigator() {
   const { data } = useApp()
+  const { colors, scheme } = useTheme()
+
+  const navigationTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: colors.bg,
+        card: colors.bg,
+        text: colors.text,
+        border: colors.line,
+        primary: colors.accent,
+        notification: colors.miss,
+      },
+    }
+  }, [colors, scheme])
 
   return (
-    <>
+    <NavigationThemeProvider value={navigationTheme}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -70,7 +87,7 @@ function RootNavigator() {
       </Stack>
       {data.settings.setupComplete && data.activeSession && <SessionKeepAwake />}
       {data.settings.setupComplete && <SummaryOverlay />}
-    </>
+    </NavigationThemeProvider>
   )
 }
 
@@ -82,12 +99,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppProvider>
-        <RestProvider>
-          <ThemeProvider value={navigationTheme}>
-            <StatusBar style="light" />
+        <ThemedApp>
+          <RestProvider>
             <RootNavigator />
-          </ThemeProvider>
-        </RestProvider>
+          </RestProvider>
+        </ThemedApp>
       </AppProvider>
     </SafeAreaProvider>
   )

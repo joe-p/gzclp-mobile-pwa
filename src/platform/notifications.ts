@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications'
 import { AppState, Platform } from 'react-native'
-import { colors } from '../theme'
+import { NOTIFICATION_ACCENT } from '../theme'
 
 const CHANNEL_ID = 'rest'
 const REST_KIND = 'gzclp-rest'
@@ -33,7 +33,7 @@ export async function configureNotifications(): Promise<void> {
         name: 'Rest timer',
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 180, 80, 180],
-        lightColor: colors.accent,
+        lightColor: NOTIFICATION_ACCENT,
         sound: 'default',
       })
     }

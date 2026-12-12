@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, maxContentWidth } from '../theme'
+import { hairline, maxContentWidth, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { AppText } from './ui/AppText'
 import { DumbbellIcon, HistoryIcon, OverviewIcon, SettingsIcon } from './icons'
 import type { IconProps } from './icons'
@@ -21,6 +22,8 @@ const TABS: Record<string, TabMeta> = {
 
 export function BottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets()
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
 
   return (
     <View style={[styles.dock, { paddingBottom: insets.bottom }]}>
@@ -48,9 +51,8 @@ export function BottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) 
               onPress={onPress}
               style={({ pressed }) => [styles.button, pressed && styles.pressed]}
             >
-              <meta.Icon size={22} color={color} />
+              <meta.Icon size={24} color={color} />
               <AppText
-                variant="caption"
                 style={[styles.label, { color }]}
                 numberOfLines={1}
               >
@@ -64,35 +66,35 @@ export function BottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) 
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   dock: {
-    borderTopWidth: 1,
+    borderTopWidth: hairline,
     borderTopColor: colors.line,
     backgroundColor: colors.navBackdrop,
   },
   nav: {
-    width: '100%',
+    width: '100%' as const,
     maxWidth: maxContentWidth,
-    alignSelf: 'center',
-    flexDirection: 'row',
+    alignSelf: 'center' as const,
+    flexDirection: 'row' as const,
   },
   button: {
     flex: 1,
-    minHeight: 56,
+    minHeight: 49,
     paddingTop: 6,
-    paddingBottom: 8,
+    paddingBottom: 3,
     paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 2,
   },
   label: {
-    fontSize: 9.5,
-    letterSpacing: 0.2,
-    fontWeight: '700',
-    textTransform: 'none',
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '500' as const,
+    letterSpacing: 0.1,
   },
   pressed: {
-    opacity: 0.65,
+    opacity: 0.5,
   },
 })

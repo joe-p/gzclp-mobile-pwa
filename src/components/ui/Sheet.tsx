@@ -9,7 +9,15 @@ import {
 } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, maxContentWidth, radius, shadows, spacing } from '../../theme'
+import {
+  maxContentWidth,
+  radius,
+  shadows,
+  spacing,
+  useStyles,
+  useTheme,
+} from '../../theme'
+import type { Colors } from '../../theme'
 
 export interface SheetProps {
   visible: boolean
@@ -19,8 +27,11 @@ export interface SheetProps {
   style?: StyleProp<ViewStyle>
 }
 
+/** Native-style bottom sheet with a grabber, rounded top corners, and a dimmed backdrop. */
 export function Sheet({ visible, onClose, children, dismissable = true, style }: SheetProps) {
   const insets = useSafeAreaInsets()
+  const { colors } = useTheme()
+  const styles = useStyles(createStyles)
 
   return (
     <Modal
@@ -32,7 +43,7 @@ export function Sheet({ visible, onClose, children, dismissable = true, style }:
         if (dismissable) onClose()
       }}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
         <Pressable
           accessibilityLabel="Close sheet"
           style={StyleSheet.absoluteFill}
@@ -58,36 +69,32 @@ export function Sheet({ visible, onClose, children, dismissable = true, style }:
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.backdrop,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
   },
   keyboard: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-end' as const,
   },
   sheet: {
-    width: '100%',
+    width: '100%' as const,
     maxWidth: maxContentWidth,
-    maxHeight: '92%',
-    alignSelf: 'center',
+    maxHeight: '92%' as const,
+    alignSelf: 'center' as const,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.xl,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderColor: colors.line,
     backgroundColor: colors.surface,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
     ...shadows.sheet,
   },
   handle: {
-    width: 40,
-    height: 4,
-    alignSelf: 'center',
+    width: 36,
+    height: 5,
+    alignSelf: 'center' as const,
     marginBottom: spacing.md,
     borderRadius: radius.pill,
     backgroundColor: colors.lineStrong,

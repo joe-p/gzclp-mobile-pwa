@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { colors, radius, spacing } from '../../theme'
+import { radius, spacing, useStyles } from '../../theme'
+import type { Colors } from '../../theme'
 import { AppText } from './AppText'
 
 export type ButtonVariant = 'primary' | 'ghost' | 'ghostDanger' | 'text' | 'textDanger'
@@ -19,38 +20,11 @@ export interface ButtonProps {
   testID?: string
 }
 
-const VARIANT_STYLES: Record<ButtonVariant, ViewStyle> = {
-  primary: {
-    backgroundColor: colors.accent,
-    borderColor: 'transparent',
-  },
-  ghost: {
-    backgroundColor: colors.surface2,
-    borderColor: colors.line,
-  },
-  ghostDanger: {
-    backgroundColor: colors.surface2,
-    borderColor: 'rgba(255, 128, 128, 0.3)',
-  },
-  text: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    minHeight: 40,
-    paddingHorizontal: 10,
-  },
-  textDanger: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    minHeight: 40,
-    paddingHorizontal: 10,
-  },
-}
-
 const TEXT_TONES = {
-  primary: 'default',
+  primary: 'inverse',
   ghost: 'default',
   ghostDanger: 'miss',
-  text: 'muted',
+  text: 'accent',
   textDanger: 'miss',
 } as const
 
@@ -66,8 +40,7 @@ export function Button({
   accessibilityLabel,
   testID,
 }: ButtonProps) {
-  const tone = TEXT_TONES[variant]
-  const textColor = variant === 'primary' ? colors.accentInk : undefined
+  const styles = useStyles(createStyles)
 
   return (
     <Pressable
@@ -79,10 +52,9 @@ export function Button({
       testID={testID}
       style={({ pressed }) => [
         styles.base,
-        VARIANT_STYLES[variant],
+        styles[variant],
         block && styles.block,
         compact && styles.compact,
-        variant === 'primary' && styles.primary,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
         style,
@@ -91,15 +63,7 @@ export function Button({
       <View style={styles.content}>
         {icon}
         {label !== undefined && (
-          <AppText
-            variant="button"
-            tone={tone}
-            style={[
-              styles.label,
-              textColor ? { color: textColor } : undefined,
-              variant === 'text' || variant === 'textDanger' ? styles.underlined : undefined,
-            ]}
-          >
+          <AppText variant="button" tone={TEXT_TONES[variant]} style={styles.label}>
             {label}
           </AppText>
         )}
@@ -108,46 +72,54 @@ export function Button({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   base: {
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minHeight: 50,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.lg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   primary: {
-    shadowColor: colors.accent,
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    backgroundColor: colors.accent,
+  },
+  ghost: {
+    backgroundColor: colors.surface3,
+  },
+  ghostDanger: {
+    backgroundColor: colors.surface3,
+  },
+  text: {
+    backgroundColor: 'transparent',
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+  },
+  textDanger: {
+    backgroundColor: 'transparent',
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
   },
   block: {
-    width: '100%',
+    width: '100%' as const,
   },
   compact: {
     minHeight: 38,
     paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
   },
   content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     gap: spacing.sm,
   },
   label: {
-    textAlign: 'center',
-  },
-  underlined: {
-    textDecorationLine: 'underline',
+    textAlign: 'center' as const,
   },
   pressed: {
-    opacity: 0.78,
-    transform: [{ scale: 0.985 }],
+    opacity: 0.6,
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.35,
   },
 })

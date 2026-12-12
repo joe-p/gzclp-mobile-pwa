@@ -125,7 +125,11 @@ export interface LifterProfile {
   age: number
 }
 
+/** Appearance preference. `system` follows the OS setting. */
+export type ThemePreference = 'system' | 'light' | 'dark'
+
 export interface Settings {
+  theme: ThemePreference
   restByTier: RestByTier
   plates: PlateInventory
   setupComplete: boolean

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Linking, Pressable, TextInput, View, StyleSheet } from 'react-native'
 import { e1rmForStage } from '../domain/onerm'
 import {
   dayForSlot,
@@ -9,14 +9,15 @@ import {
   stageSpec,
   trackKey,
 } from '../domain/program'
-import type { AppData, LiftId, ProgramDay, Tier } from '../domain/types'
+import type { AppData, LiftId, ProgramDay, ThemePreference, Tier } from '../domain/types'
 import { formatWeight, minWeightForTier } from '../domain/units'
 import { exportBackup, importBackupFromUrl, pickBackupFile } from '../platform/backups'
 import { confirmAction, notify } from '../platform/confirm'
 import { hapticSelection } from '../platform/haptics'
 import { ensureNotificationPermission } from '../platform/notifications'
 import { useApp } from '../store/context'
-import { colors, radius, spacing } from '../theme'
+import { hairline, radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { CheckIcon, DownloadIcon, LinkIcon, TrashIcon, UploadIcon, XIcon } from './icons'
 import { MoveButtons, WeightRow } from './settings/WeightRows'
 import { PlateInventoryEditor } from './settings/PlateInventoryEditor'
@@ -25,8 +26,11 @@ import { StrengthLevelsCard } from './StrengthStandards'
 import { AppText } from './ui/AppText'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
+import { LargeTitle } from './ui/LargeTitle'
 import { OptionSheet } from './ui/OptionSheet'
 import { Screen, Stack } from './ui/Screen'
+import { Divider, Row, Section } from './ui/Section'
+import { SegmentedControl } from './ui/SegmentedControl'
 import { Toggle } from './ui/Toggle'
 import { WeightInput } from './ui/Steppers'
 import { TierDot } from './ui/TierDot'
@@ -34,6 +38,7 @@ import { TierDot } from './ui/TierDot'
 /** One lift's T1 and T2 working weights, side by side. */
 function MainLiftGrid() {
   const { data, dispatch } = useApp()
+  const styles = useStyles(createStyles)
   const days = programDays(data.t3ByDay)
   const lifts = slotsForTier('T1', data.t3ByDay)
 
@@ -47,7 +52,7 @@ function MainLiftGrid() {
               <AppText variant="small" style={styles.weightName}>
                 {lift.name}
               </AppText>
-              <AppText variant="tiny" tone="dim">
+              <AppText variant="tiny" tone="muted">
                 T1 {dayForSlot(days, liftId, 'T1')?.label ?? '—'} · T2{' '}
                 {dayForSlot(days, liftId, 'T2')?.label ?? '—'}
               </AppText>
@@ -63,7 +68,7 @@ function MainLiftGrid() {
                   <View style={styles.liftPairCell} key={tier}>
                     <View style={styles.liftPairTag}>
                       <TierDot tier={tier} size="sm" />
-                      <AppText variant="tiny" tone="dim" style={styles.flexText}>
+                      <AppText variant="tiny" tone="muted" style={styles.flexText}>
                         {spec.sets}×{spec.reps}+ · stage {stage + 1}
                       </AppText>
                     </View>
@@ -93,6 +98,7 @@ function MainLiftGrid() {
 /** Every accessory the user has configured, with its working weight. */
 function T3LibraryList() {
   const { data, dispatch } = useApp()
+  const styles = useStyles(createStyles)
 
   if (data.t3Library.length === 0) {
     return (
@@ -129,6 +135,8 @@ function AddT3Form() {
   const { dispatch } = useApp()
   const [name, setName] = useState('')
   const [barbell, setBarbell] = useState(false)
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
 
   const trimmed = name.trim()
   const canAdd = trimmed.length > 0
@@ -144,20 +152,6 @@ function AddT3Form() {
   return (
     <View style={styles.addForm}>
       <View style={styles.addRow}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel="Barbell loaded accessory"
-          accessibilityState={{ checked: barbell }}
-          onPress={() => setBarbell((value) => !value)}
-          style={styles.checkRow}
-        >
-          <View style={[styles.checkbox, barbell && styles.checkboxOn]}>
-            {barbell && <CheckIcon size={12} color={colors.accentInk} />}
-          </View>
-          <AppText variant="tiny" tone="muted" style={styles.checkLabel}>
-            Barbell
-          </AppText>
-        </Pressable>
         <TextInput
           accessibilityLabel="New T3 exercise"
           value={name}
@@ -178,11 +172,20 @@ function AddT3Form() {
           style={styles.addButton}
         />
       </View>
-      {barbell && (
-        <AppText variant="tiny" tone="dim" style={styles.addNote}>
-          “Barbell” is added automatically.
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel="Barbell loaded accessory"
+        accessibilityState={{ checked: barbell }}
+        onPress={() => setBarbell((value) => !value)}
+        style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
+      >
+        <View style={[styles.checkbox, barbell && styles.checkboxOn]}>
+          {barbell && <CheckIcon size={13} color={colors.accentInk} />}
+        </View>
+        <AppText variant="tiny" tone="muted">
+          Barbell loaded
         </AppText>
-      )}
+      </Pressable>
     </View>
   )
 }
@@ -191,6 +194,8 @@ function AddT3Form() {
 function DayT3Picker({ day }: { day: ProgramDay }) {
   const { data, dispatch } = useApp()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const assigned = day.slots
     .filter((slot) => slot.tier === 'T3')
     .map((slot) => resolveLift(data.lifts, slot.liftId))
@@ -245,14 +250,14 @@ function DayT3Picker({ day }: { day: ProgramDay }) {
           onPress={() => setPickerOpen(true)}
           style={({ pressed }) => [styles.addT3Button, pressed && styles.pressed]}
         >
-          <AppText variant="small" style={styles.addT3Text}>
+          <AppText variant="small" tone="accent">
             Add T3…
           </AppText>
         </Pressable>
       ) : (
-        <AppText variant="tiny" tone="dim" style={styles.dayT3Note}>
+        <AppText variant="tiny" tone="muted">
           {data.t3Library.length === 0
-            ? 'Add T3 exercises in the Lifts card first.'
+            ? 'Add T3 exercises in the Lifts section first.'
             : 'Every T3 in your list is already on this day.'}
         </AppText>
       )}
@@ -261,7 +266,9 @@ function DayT3Picker({ day }: { day: ProgramDay }) {
         visible={pickerOpen}
         title={`Add T3 to ${day.label}`}
         options={available.map((lift) => ({ value: lift.id, label: lift.name }))}
-        onSelect={(liftId) => dispatch({ type: 'assignT3', dayId: day.id, liftId: liftId as LiftId })}
+        onSelect={(liftId) =>
+          dispatch({ type: 'assignT3', dayId: day.id, liftId: liftId as LiftId })
+        }
         onClose={() => setPickerOpen(false)}
         emptyLabel="No accessories left in your library."
       />
@@ -269,12 +276,20 @@ function DayT3Picker({ day }: { day: ProgramDay }) {
   )
 }
 
+const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
 export function SettingsScreen() {
   const { data, dispatch } = useApp()
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [urlOpen, setUrlOpen] = useState(false)
   const [url, setUrl] = useState('')
   const [urlBusy, setUrlBusy] = useState(false)
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const days = programDays(data.t3ByDay)
 
   const applyImport = (imported: AppData) => {
@@ -356,91 +371,93 @@ export function SettingsScreen() {
   }
 
   return (
-    <Screen>
+    <Screen header={<LargeTitle title="Settings" />}>
       <Stack>
-        <AppText variant="screenTitle" style={styles.title}>
-          Settings
-        </AppText>
+        <Section
+          title="Appearance"
+          footer="System follows your device's light or dark setting."
+        >
+          <View style={styles.block}>
+            <SegmentedControl
+              options={APPEARANCE_OPTIONS}
+              value={data.settings.theme}
+              onChange={(theme) => dispatch({ type: 'updateSettings', patch: { theme } })}
+            />
+          </View>
+        </Section>
 
-        <Card>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
-            Lifts
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            One working weight per lift. Every day uses the same weight for it. e1RM is an Epley
-            estimate from the current weight and the rep target of the current stage.
-          </AppText>
-
-          <MainLiftGrid />
-
-          <AppText variant="small" style={styles.subtitle}>
-            T3 · accessories
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            3×15+. Hit 15 + 15 + 25 (every set at target, the AMRAP past 25) to add 5 lb; missing
-            any set holds the weight. Pick which days run them below.
-          </AppText>
-          <T3LibraryList />
-          <AddT3Form />
-        </Card>
+        <Section
+          title="Lifts"
+          footer="One working weight per lift. Every day uses the same weight for it. e1RM is an Epley estimate from the current weight and the rep target of the current stage."
+        >
+          <View style={styles.block}>
+            <MainLiftGrid />
+          </View>
+          <Divider />
+          <View style={styles.block}>
+            <AppText variant="small" style={styles.subtitle}>
+              T3 · accessories
+            </AppText>
+            <AppText variant="tiny" tone="muted" style={styles.subtitleBody}>
+              3×15+. Hit 15 + 15 + 25 (every set at target, the AMRAP past 25) to add 5 lb; missing
+              any set holds the weight. Pick which days run them below.
+            </AppText>
+            <T3LibraryList />
+            <AddT3Form />
+          </View>
+        </Section>
 
         <StrengthLevelsCard />
 
-        <Card>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
-            Days
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            T1 and T2 are fixed by GZCLP. Add or remove T3 accessories from your list for each day.
-          </AppText>
-          <View style={styles.dayList}>
-            {days.map((day) => (
-              <View style={styles.dayBlock} key={day.id}>
-                <View style={styles.dayBlockHead}>
-                  <AppText variant="small" style={styles.dayBlockLabel}>
-                    {day.label}
-                  </AppText>
-                  <AppText variant="tiny" tone="dim">
-                    {day.focus}
-                  </AppText>
-                </View>
-                <View style={styles.daySlots}>
-                  {day.slots
-                    .filter((slot) => slot.tier !== 'T3')
-                    .map((slot) => (
-                      <View style={styles.daySlot} key={slot.tier}>
-                        <TierDot tier={slot.tier} size="pill" />
-                        <AppText variant="small" style={styles.daySlotText}>
-                          {resolveLift(data.lifts, slot.liftId).name}
-                        </AppText>
-                      </View>
-                    ))}
-                </View>
-                <DayT3Picker day={day} />
+        <Section
+          title="Days"
+          footer="T1 and T2 are fixed by GZCLP. Add or remove T3 accessories from your list for each day."
+        >
+          {days.map((day, index) => (
+            <View
+              key={day.id}
+              style={[styles.block, index > 0 && styles.blockDivider]}
+            >
+              <View style={styles.dayBlockHead}>
+                <AppText variant="cardTitle">{day.label}</AppText>
+                <AppText variant="tiny" tone="muted">
+                  {day.focus}
+                </AppText>
               </View>
-            ))}
+              <View style={styles.daySlots}>
+                {day.slots
+                  .filter((slot) => slot.tier !== 'T3')
+                  .map((slot) => (
+                    <View style={styles.daySlot} key={slot.tier}>
+                      <TierDot tier={slot.tier} size="pill" />
+                      <AppText variant="tiny" style={styles.daySlotText}>
+                        {resolveLift(data.lifts, slot.liftId).name}
+                      </AppText>
+                    </View>
+                  ))}
+              </View>
+              <DayT3Picker day={day} />
+            </View>
+          ))}
+        </Section>
+
+        <Section
+          title="Rest timer"
+          footer="Starts automatically when you log a set. You can skip any time; ending rest before the minimum asks you to confirm. The bar warns once you pass the maximum."
+        >
+          <View style={styles.block}>
+            <RestTierPicker
+              value={data.settings.restByTier}
+              onChange={(tier, range) =>
+                dispatch({
+                  type: 'updateSettings',
+                  patch: { restByTier: { ...data.settings.restByTier, [tier]: range } },
+                })
+              }
+            />
           </View>
-        </Card>
-
-        <Card>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
-            Rest timer
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            Starts automatically when you log a set. You can skip any time; ending rest before the
-            minimum asks you to confirm. The bar warns once you pass the maximum.
-          </AppText>
-          <RestTierPicker
-            value={data.settings.restByTier}
-            onChange={(tier, range) =>
-              dispatch({
-                type: 'updateSettings',
-                patch: { restByTier: { ...data.settings.restByTier, [tier]: range } },
-              })
-            }
-          />
-
-          <View style={styles.settingRow}>
+          <Divider />
+          <Row>
             <View style={styles.settingText}>
               <AppText variant="small" style={styles.settingTitle}>
                 Haptics
@@ -456,9 +473,9 @@ export function SettingsScreen() {
               }
               accessibilityLabel="Haptics"
             />
-          </View>
-
-          <View style={styles.settingRow}>
+          </Row>
+          <Divider />
+          <Row>
             <View style={styles.settingText}>
               <AppText variant="small" style={styles.settingTitle}>
                 Rest alerts
@@ -472,126 +489,123 @@ export function SettingsScreen() {
               onChange={(value) => void setRestAlerts(value)}
               accessibilityLabel="Rest alerts"
             />
+          </Row>
+        </Section>
+
+        <Section
+          title="Bar & plates"
+          footer="Used to show the plates to put on each side of the bar during a workout."
+        >
+          <View style={styles.block}>
+            <PlateInventoryEditor
+              value={data.settings.plates}
+              onChange={(plates) => dispatch({ type: 'updateSettings', patch: { plates } })}
+            />
           </View>
-        </Card>
+        </Section>
 
-        <Card>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
-            Bar & plates
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            Used to show the plates to put on each side of the bar during a workout.
-          </AppText>
-          <PlateInventoryEditor
-            value={data.settings.plates}
-            onChange={(plates) => dispatch({ type: 'updateSettings', patch: { plates } })}
-          />
-        </Card>
-
-        <Card>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
-            Warmups
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            T1 and T2 show a checkable warmup ramp above the work sets, based on{' '}
-            <AppText
-              variant="small"
-              tone="accent"
-              style={styles.link}
-              onPress={() => {
-            void Linking.openURL('https://www.baystrength.com/calculating-warmup-sets/').catch(() => {})
-          }}
-            >
-              Bay Strength's warmup guide
+        <Section title="Warmups">
+          <View style={styles.block}>
+            <AppText variant="small" tone="muted" style={styles.paragraph}>
+              T1 and T2 show a checkable warmup ramp above the work sets, based on{' '}
+              <AppText
+                variant="small"
+                tone="accent"
+                onPress={() => {
+                  void Linking.openURL(
+                    'https://www.baystrength.com/calculating-warmup-sets/',
+                  ).catch(() => {})
+                }}
+              >
+                Bay Strength's warmup guide
+              </AppText>
+              . The ramp is picked automatically: 45% / 65% / 85% of the working weight when that
+              gives a full ramp, otherwise even jumps from the first warmup. Weights are rounded to
+              the nearest 5 lb and use the bar weight from Bar & plates. Changes apply to new
+              workouts. T3 accessories have no warmup.
             </AppText>
-            . The ramp is picked automatically: 45% / 65% / 85% of the working weight when that gives
-            a full ramp, otherwise even jumps from the first warmup. Weights are rounded to the
-            nearest 5 lb and use the bar weight from Bar & plates. Changes apply to new workouts. T3
-            accessories have no warmup.
-          </AppText>
-        </Card>
-
-        <Card>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
-            Data
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.cardBody}>
-            Everything lives on this device. Export a JSON backup before clearing app data or
-            switching phones. You can also import a backup from a file or a URL.
-          </AppText>
-          <View style={styles.buttonRow}>
-            <Button
-              label="Export"
-              variant="ghost"
-              icon={<DownloadIcon size={18} color={colors.text} />}
-              onPress={() => void exportData()}
-              style={styles.dataButton}
-            />
-            <Button
-              label="Import file"
-              variant="ghost"
-              icon={<UploadIcon size={18} color={colors.text} />}
-              onPress={() => void importFile()}
-              style={styles.dataButton}
-            />
-            <Button
-              label="From URL"
-              variant="ghost"
-              icon={<LinkIcon size={18} color={colors.text} />}
-              onPress={() => setUrlOpen((open) => !open)}
-              style={styles.dataButton}
-            />
-            <Button
-              label="Reset"
-              variant="ghostDanger"
-              icon={<TrashIcon size={18} color={colors.miss} />}
-              onPress={() => void reset()}
-              style={styles.dataButton}
-            />
           </View>
+        </Section>
 
-          {urlOpen && (
-            <View style={styles.urlImport}>
-              <TextInput
-                accessibilityLabel="Backup URL"
-                value={url}
-                onChangeText={setUrl}
-                placeholder="https://example.com/gzclp-backup.json"
-                placeholderTextColor={colors.dim}
-                keyboardType="url"
-                autoCapitalize="none"
-                autoCorrect={false}
-                spellCheck={false}
-                editable={!urlBusy}
-                style={styles.urlInput}
-                onSubmitEditing={() => void importFromUrl()}
+        <Section
+          title="Data"
+          footer="Everything lives on this device. Export a JSON backup before clearing app data or switching phones. You can also import a backup from a file or a URL."
+        >
+          <View style={styles.block}>
+            <View style={styles.buttonRow}>
+              <Button
+                label="Export"
+                variant="ghost"
+                icon={<DownloadIcon size={18} color={colors.accent} />}
+                onPress={() => void exportData()}
+                style={styles.dataButton}
               />
               <Button
-                label={urlBusy ? 'Importing…' : 'Import'}
+                label="Import file"
                 variant="ghost"
-                compact
-                disabled={urlBusy || url.trim().length === 0}
-                onPress={() => void importFromUrl()}
+                icon={<UploadIcon size={18} color={colors.accent} />}
+                onPress={() => void importFile()}
+                style={styles.dataButton}
+              />
+              <Button
+                label="From URL"
+                variant="ghost"
+                icon={<LinkIcon size={18} color={colors.accent} />}
+                onPress={() => setUrlOpen((open) => !open)}
+                style={styles.dataButton}
+              />
+              <Button
+                label="Reset"
+                variant="ghostDanger"
+                icon={<TrashIcon size={18} color={colors.miss} />}
+                onPress={() => void reset()}
+                style={styles.dataButton}
               />
             </View>
-          )}
 
-          {message && (
-            <AppText
-              variant="small"
-              tone={message.tone === 'error' ? 'miss' : 'ok'}
-              style={styles.message}
-            >
-              {message.text}
-            </AppText>
-          )}
-        </Card>
+            {urlOpen && (
+              <View style={styles.urlImport}>
+                <TextInput
+                  accessibilityLabel="Backup URL"
+                  value={url}
+                  onChangeText={setUrl}
+                  placeholder="https://example.com/gzclp-backup.json"
+                  placeholderTextColor={colors.dim}
+                  keyboardType="url"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  editable={!urlBusy}
+                  style={styles.urlInput}
+                  onSubmitEditing={() => void importFromUrl()}
+                />
+                <Button
+                  label={urlBusy ? 'Importing…' : 'Import'}
+                  variant="ghost"
+                  compact
+                  disabled={urlBusy || url.trim().length === 0}
+                  onPress={() => void importFromUrl()}
+                />
+              </View>
+            )}
+
+            {message && (
+              <AppText
+                variant="small"
+                tone={message.tone === 'error' ? 'miss' : 'ok'}
+                style={styles.message}
+              >
+                {message.text}
+              </AppText>
+            )}
+          </View>
+        </Section>
 
         <Card subtle>
-          <AppText variant="cardTitle" style={styles.cardTitle}>
+          <AppText variant="eyebrow" style={styles.aboutTitle}>
             About
           </AppText>
-          <AppText variant="small" tone="muted">
+          <AppText variant="tiny" tone="muted" style={styles.paragraph}>
             GZCLP by Cody Lefever. Complete every rep and the app adds 5 lb to upper-body lifts or
             10 lb to lower-body lifts. Miss a set and you move to the next rep scheme at the same
             weight; fail the last scheme and it resets to 90%.
@@ -602,166 +616,138 @@ export function SettingsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  title: {
-    marginTop: spacing.sm,
-    marginHorizontal: 2,
+const createStyles = (colors: Colors) => StyleSheet.create({
+  block: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  cardTitle: {
-    marginBottom: 6,
-  },
-  cardBody: {
-    marginBottom: spacing.md,
+  blockDivider: {
+    borderTopWidth: hairline,
+    borderTopColor: colors.line,
   },
   subtitle: {
-    marginTop: spacing.lg,
-    marginBottom: 6,
-    fontWeight: '800',
+    fontWeight: '600',
+  },
+  subtitleBody: {
+    marginTop: 3,
+    marginBottom: spacing.md,
   },
   liftPairList: {
     gap: spacing.md,
-    marginTop: spacing.xs,
   },
   liftPair: {
     gap: 6,
   },
   liftPairHead: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    justifyContent: 'space-between' as const,
     gap: spacing.sm,
-    marginBottom: 2,
   },
   weightName: {
-    fontWeight: '700',
-    fontSize: 13.5,
+    fontWeight: '500' as const,
+    fontSize: 15,
   },
   liftPairGrid: {
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: spacing.sm,
   },
   liftPairCell: {
     flex: 1,
     minWidth: 0,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.sm,
+    padding: spacing.sm + 2,
+    borderRadius: radius.md,
     backgroundColor: colors.surface2,
     gap: 6,
   },
   liftPairTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
   },
   flexText: {
     flexShrink: 1,
   },
   liftPairE1rm: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    fontWeight: '500' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   weightList: {
     gap: spacing.md,
-    marginTop: spacing.xs,
   },
   addForm: {
     marginTop: spacing.lg,
     paddingTop: spacing.md,
-    borderTopWidth: 1,
+    borderTopWidth: hairline,
     borderTopColor: colors.line,
     gap: spacing.sm,
   },
   addRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.sm,
-    flexWrap: 'wrap',
   },
   checkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 8,
+    alignSelf: 'flex-start',
   },
   checkbox: {
-    width: 18,
-    height: 18,
+    width: 20,
+    height: 20,
     borderRadius: 5,
     borderWidth: 1,
     borderColor: colors.lineStrong,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: 'transparent',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   checkboxOn: {
     backgroundColor: colors.accent,
     borderColor: colors.accent,
   },
-  checkLabel: {
-    fontWeight: '700',
-  },
   addInput: {
     flex: 1,
-    minWidth: 120,
-    height: 40,
+    minWidth: 100,
+    height: 44,
     paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     backgroundColor: colors.surface2,
     color: colors.text,
-    fontSize: 14,
+    fontSize: 15,
   },
   addButton: {
     minWidth: 64,
   },
-  addNote: {
-    marginTop: -2,
-  },
-  dayList: {
-    gap: spacing.md,
-  },
-  dayBlock: {
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface2,
-    gap: spacing.sm,
-  },
   dayBlockHead: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
     gap: spacing.sm,
-  },
-  dayBlockLabel: {
-    fontWeight: '800',
-    fontSize: 14,
   },
   daySlots: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 6,
+    marginTop: 6,
   },
   daySlot: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
     paddingLeft: 4,
     paddingRight: 10,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   daySlotText: {
-    fontWeight: '700',
-    fontSize: 12.5,
+    fontWeight: '500' as const,
   },
   dayT3: {
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
     paddingTop: spacing.sm,
-    borderTopWidth: 1,
+    borderTopWidth: hairline,
     borderTopColor: colors.line,
     gap: spacing.sm,
   },
@@ -769,93 +755,70 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dayT3Row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.sm,
   },
   dayT3Name: {
     flex: 1,
     minWidth: 0,
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  dayT3Note: {
-    lineHeight: 15,
+    fontWeight: '500' as const,
   },
   rowRemove: {
     width: 30,
     height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     borderRadius: radius.xs,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   addT3Button: {
-    height: 40,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.lineStrong,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addT3Text: {
-    fontWeight: '700',
-    color: colors.muted,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    minHeight: 34,
+    justifyContent: 'center' as const,
   },
   settingText: {
     flex: 1,
     gap: 2,
   },
   settingTitle: {
-    fontWeight: '800',
+    fontWeight: '500' as const,
   },
   buttonRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: spacing.sm,
   },
   dataButton: {
     flexGrow: 1,
-    minWidth: '44%',
+    minWidth: '44%' as const,
   },
   urlImport: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.sm,
     marginTop: spacing.md,
   },
   urlInput: {
     flex: 1,
     minWidth: 0,
-    height: 40,
+    height: 44,
     paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
     color: colors.text,
-    fontSize: 13,
+    fontSize: 14,
   },
   message: {
     marginTop: spacing.md,
-    fontWeight: '700',
+    fontWeight: '500' as const,
   },
-  link: {
-    textDecorationLine: 'underline',
-    fontWeight: '700',
+  paragraph: {
+    lineHeight: 18,
+  },
+  aboutTitle: {
+    marginBottom: 6,
   },
   pressed: {
-    opacity: 0.65,
+    opacity: 0.5,
   },
 })

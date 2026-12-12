@@ -1,12 +1,15 @@
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { upcomingWorkouts } from '../domain/overview'
 import { programDays } from '../domain/program'
 import { useApp } from '../store/context'
-import { colors, radius, spacing } from '../theme'
+import { radius, spacing, useStyles } from '../theme'
+import type { Colors } from '../theme'
 import { DayPreview } from './DayPreview'
 import { AppText } from './ui/AppText'
 import { Card } from './ui/Card'
+import { LargeTitle } from './ui/LargeTitle'
 import { Screen, Stack } from './ui/Screen'
+import { Divider } from './ui/Section'
 
 const UPCOMING_COUNT = 4
 
@@ -19,22 +22,24 @@ function workoutTag(offset: number, inProgress: boolean): string {
 /** The next full rotation, each day shown like the "up next" workout card. */
 export function OverviewScreen() {
   const { data } = useApp()
+  const styles = useStyles(createStyles)
   const days = programDays(data.t3ByDay)
   const workouts = upcomingWorkouts(days, data.nextDayIndex, UPCOMING_COUNT)
   const activeDayId = data.activeSession?.dayId
 
   return (
-    <Screen>
+    <Screen
+      header={
+        <LargeTitle
+          title="Overview"
+          subtitle={`Next ${UPCOMING_COUNT} workouts in order`}
+        />
+      }
+    >
       <Stack>
-        <View>
-          <AppText variant="screenTitle" style={styles.title}>
-            Overview
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.intro}>
-            Your next {UPCOMING_COUNT} workouts in order. Weights and plates update as you finish
-            sessions.
-          </AppText>
-        </View>
+        <AppText variant="tiny" tone="muted" style={styles.intro}>
+          Weights and plates update as you finish sessions.
+        </AppText>
 
         {workouts.map((workout) => {
           const inProgress = workout.offset === 0 && activeDayId === workout.day.id
@@ -42,7 +47,7 @@ export function OverviewScreen() {
           const next = workout.offset === 0
 
           return (
-            <Card key={`${workout.day.id}-${workout.offset}`} style={styles.card}>
+            <Card key={`${workout.day.id}-${workout.offset}`} padded={false}>
               <View style={styles.head}>
                 <View style={styles.headTitle}>
                   <AppText style={styles.dayLabel}>{workout.day.label}</AppText>
@@ -53,14 +58,17 @@ export function OverviewScreen() {
                 <View style={[styles.tag, next && styles.tagNext]}>
                   <AppText
                     variant="caption"
-                    tone={next ? 'accent' : 'dim'}
+                    tone={next ? 'accent' : 'muted'}
                     style={styles.tagText}
                   >
                     {tag}
                   </AppText>
                 </View>
               </View>
-              <DayPreview day={workout.day} />
+              <Divider />
+              <View style={styles.preview}>
+                <DayPreview day={workout.day} />
+              </View>
             </Card>
           )
         })}
@@ -69,54 +77,48 @@ export function OverviewScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  title: {
-    marginTop: spacing.sm,
-    marginHorizontal: 2,
-  },
+const createStyles = (colors: Colors) => StyleSheet.create({
   intro: {
-    marginTop: 2,
-  },
-  card: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.xs,
   },
   head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
     gap: spacing.md,
-    marginBottom: 4,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   headTitle: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
     gap: spacing.sm,
     flex: 1,
     minWidth: 0,
   },
   dayLabel: {
-    fontSize: 16.5,
-    lineHeight: 21,
-    fontWeight: '800',
-    letterSpacing: -0.2,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600' as const,
+    letterSpacing: -0.24,
   },
   focus: {
     flexShrink: 1,
   },
   tag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: colors.line,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
   },
   tagNext: {
-    borderColor: 'rgba(201, 247, 92, 0.35)',
     backgroundColor: colors.accentSoft,
   },
   tagText: {
-    fontSize: 9.5,
-    letterSpacing: 0.4,
+    fontWeight: '500' as const,
+  },
+  preview: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
   },
 })

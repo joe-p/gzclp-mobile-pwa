@@ -1,23 +1,24 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
-import { colors } from '../theme'
+import { useTheme } from '../theme'
 
 export interface IconProps {
   color?: string
   size?: number
 }
 
-function defaults({ color = colors.text, size = 20 }: IconProps) {
-  return { color, size }
+function useIconProps({ color, size = 20 }: IconProps) {
+  const { colors } = useTheme()
+  return { color: color ?? colors.text, size }
 }
 
 export function CheckIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M4 12.5 9.5 18 20 6.5"
         stroke={color}
-        strokeWidth={2.6}
+        strokeWidth={2.4}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -26,13 +27,13 @@ export function CheckIcon(props: IconProps) {
 }
 
 export function XIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
         d="M6 6l12 12M18 6L6 18"
         stroke={color}
-        strokeWidth={2.6}
+        strokeWidth={2.2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -41,7 +42,7 @@ export function XIcon(props: IconProps) {
 }
 
 export function ChevronIcon({ open = false, ...props }: IconProps & { open?: boolean }) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg
       width={size}
@@ -61,8 +62,23 @@ export function ChevronIcon({ open = false, ...props }: IconProps & { open?: boo
   )
 }
 
+export function ChevronRightIcon(props: IconProps) {
+  const { color, size } = useIconProps(props)
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="m9 5 7 7-7 7"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
 export function EditIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -78,7 +94,7 @@ export function EditIcon(props: IconProps) {
 }
 
 export function DumbbellIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -93,7 +109,7 @@ export function DumbbellIcon(props: IconProps) {
 }
 
 export function OverviewIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Rect x={3.5} y={5} width={17} height={15} rx={2.5} stroke={color} strokeWidth={1.9} />
@@ -109,7 +125,7 @@ export function OverviewIcon(props: IconProps) {
 }
 
 export function HistoryIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M12 8v4.5l3 2" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
@@ -131,7 +147,7 @@ export function HistoryIcon(props: IconProps) {
 }
 
 export function SettingsIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Circle cx={12} cy={12} r={3.2} stroke={color} strokeWidth={1.9} />
@@ -147,7 +163,7 @@ export function SettingsIcon(props: IconProps) {
 }
 
 export function DownloadIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -162,7 +178,7 @@ export function DownloadIcon(props: IconProps) {
 }
 
 export function UploadIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -177,7 +193,7 @@ export function UploadIcon(props: IconProps) {
 }
 
 export function LinkIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -197,7 +213,7 @@ export function LinkIcon(props: IconProps) {
 }
 
 export function TrashIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -212,7 +228,7 @@ export function TrashIcon(props: IconProps) {
 }
 
 export function ArrowUpIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
@@ -227,7 +243,7 @@ export function ArrowUpIcon(props: IconProps) {
 }
 
 export function ArrowDownIcon(props: IconProps) {
-  const { color, size } = defaults(props)
+  const { color, size } = useIconProps(props)
   return (
     <Svg
       width={size}

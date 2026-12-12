@@ -37,6 +37,8 @@ math, strength standards, and backup format are the same.
   document-picker import, and `AppState` catch-up after the app was backgrounded.
 - **History** of every session: sets, AMRAP reps, e1RM, warmups, and the weight earned next time.
 - **Resumable sessions** — closing the app mid-workout picks up where you left off.
+- **Light and dark appearance.** Follows the device by default, with a System / Light / Dark
+  override in Settings.
 - **Everything is local.** No account and no backend. Export/import a JSON backup from a file or a
   URL.
 
@@ -62,7 +64,7 @@ edited in Settings.
 - Pure domain logic in `src/domain`, covered by Vitest
 - `expo-haptics`, `expo-notifications`, `expo-keep-awake`, `expo-file-system`, `expo-sharing`,
   `expo-document-picker`
-- `react-native-svg` icons and a dark theme built from tokens in `src/theme`
+- `react-native-svg` icons and an adaptive light/dark theme built from semantic tokens in `src/theme`
 
 ## Development
 
@@ -139,7 +141,7 @@ src/domain/           program definition, progression, plates, warmups, e1RM, st
 src/store/            reducer, defaults, backup migration, context, rest timer provider
 src/platform/         native IO adapters (SQLite, notifications, haptics, backups)
 src/platform/*.web.ts browser preview fallbacks
-src/theme/            colors, spacing, typography, plate visuals
+src/theme/            semantic color tokens, typography, plate visuals, theme provider
 assets/               app icon, adaptive icon, splash, notification icon
 scripts/              native icon generation
 ```

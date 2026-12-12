@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, View, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { normalizePlateInventory } from '../domain/plates'
 import { allTrackKeys, programDays } from '../domain/program'
@@ -8,7 +8,8 @@ import { pickBackupFile } from '../platform/backups'
 import { notify } from '../platform/confirm'
 import { useApp } from '../store/context'
 import { cloneRestByTier } from '../store/defaults'
-import { colors, maxContentWidth, spacing } from '../theme'
+import { maxContentWidth, radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { StrengthProfileEditor } from './StrengthStandards'
 import { PlateInventoryEditor } from './settings/PlateInventoryEditor'
 import { RestTierPicker } from './settings/RestTierPicker'
@@ -21,6 +22,8 @@ import { Card } from './ui/Card'
 export function OnboardingScreen() {
   const { data, dispatch } = useApp()
   const insets = useSafeAreaInsets()
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const [weights, setWeights] = useState<Record<TrackKey, number>>(() => {
     const initial = {} as Record<TrackKey, number>
     for (const key of allTrackKeys(data.t3ByDay, data.t3Library)) initial[key] = data.tracks[key].weight
@@ -74,7 +77,7 @@ export function OnboardingScreen() {
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: insets.top + 24,
+          paddingTop: insets.top + spacing.lg,
           paddingBottom: insets.bottom + 28,
         },
       ]}
@@ -88,7 +91,7 @@ export function OnboardingScreen() {
           <AppText style={styles.markText}>GZ</AppText>
         </View>
         <AppText variant="eyebrow">GZCLP · 4-day linear progression</AppText>
-        <AppText variant="title" style={styles.heroTitle}>
+        <AppText variant="screenTitle">
           Set your starting weights
         </AppText>
         <AppText variant="small" tone="muted">
@@ -98,7 +101,7 @@ export function OnboardingScreen() {
         <Button
           label={importing ? 'Importing…' : 'Import an existing backup'}
           variant="ghost"
-          icon={<UploadIcon size={18} color={colors.text} />}
+          icon={<UploadIcon size={18} color={colors.accent} />}
           disabled={importing}
           onPress={() => void importBackup()}
           style={styles.importButton}
@@ -207,7 +210,7 @@ export function OnboardingScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -225,29 +228,19 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   mark: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
+    width: 52,
+    height: 52,
+    borderRadius: radius.lg,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
   },
   markText: {
     color: colors.accentInk,
-    fontWeight: '900',
-    fontSize: 20,
-    letterSpacing: -0.6,
-  },
-  heroTitle: {
-    fontSize: 28,
-    lineHeight: 33,
-    letterSpacing: -0.6,
+    fontWeight: '700',
+    fontSize: 18,
+    letterSpacing: -0.4,
   },
   importButton: {
     alignSelf: 'flex-start',

@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import type { WarmupRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
-import { colors, radius, spacing } from '../theme'
+import { radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { CheckIcon } from './icons'
 import { AppText } from './ui/AppText'
-import { Button } from './ui/Button'
 
 interface WarmupRowProps {
   index: number
@@ -15,68 +15,76 @@ interface WarmupRowProps {
 /** A warmup set, rendered in the same row shape as a work set. */
 export function WarmupRow({ index, warmup, onToggle }: WarmupRowProps) {
   const number = index + 1
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
+  const done = warmup.completed
 
   return (
-    <View style={[styles.row, warmup.completed && styles.done]}>
+    <View style={[styles.row, done && styles.done]}>
       <View style={styles.line}>
-        <AppText variant="small" tone={warmup.completed ? 'ok' : 'muted'} style={styles.label}>
+        <AppText variant="small" style={styles.label}>
           Warmup {number}
         </AppText>
         <AppText variant="small" tone="muted" style={styles.target}>
-          {formatWeight(warmup.weight)} lb × {warmup.reps} reps
+          {formatWeight(warmup.weight)} lb × {warmup.reps}
         </AppText>
       </View>
-      <View style={styles.action}>
-        <Button
-          variant="ghost"
-          compact
-          icon={<CheckIcon size={18} color={warmup.completed ? colors.ok : colors.muted} />}
-          accessibilityLabel={`${warmup.completed ? 'Unmark' : 'Mark'} warmup ${number}: ${formatWeight(
-            warmup.weight,
-          )} lb for ${warmup.reps} reps`}
-          onPress={() => onToggle(index, !warmup.completed)}
-          style={styles.mark}
-        />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${done ? 'Unmark' : 'Mark'} warmup ${number}: ${formatWeight(
+          warmup.weight,
+        )} lb for ${warmup.reps} reps`}
+        accessibilityState={{ checked: done }}
+        onPress={() => onToggle(index, !done)}
+        style={({ pressed }) => [styles.mark, done && styles.markDone, pressed && styles.pressed]}
+      >
+        {done && <CheckIcon size={16} color={colors.accent} />}
+      </Pressable>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
   },
   done: {
-    borderColor: 'rgba(94, 224, 138, 0.24)',
+    backgroundColor: colors.accentSoft,
   },
   line: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    flexWrap: 'wrap' as const,
     gap: 8,
   },
   label: {
-    fontWeight: '700',
+    fontWeight: '500' as const,
   },
   target: {
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  action: {
-    width: 64,
-    flexShrink: 0,
+    fontVariant: ['tabular-nums' as const],
   },
   mark: {
-    width: '100%',
-    minHeight: 42,
-    paddingHorizontal: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderWidth: 1.5,
+    borderColor: colors.lineStrong,
+    backgroundColor: 'transparent',
+  },
+  markDone: {
+    borderColor: colors.accent,
+    backgroundColor: colors.surface,
+  },
+  pressed: {
+    opacity: 0.5,
   },
 })

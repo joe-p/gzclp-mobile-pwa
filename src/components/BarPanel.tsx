@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { computePlateLoadSequence, isBarbellLift } from '../domain/plates'
 import { resolveLift } from '../domain/program'
 import { finishesWarmupRamp, isSetLogged, nextOpenSet, repsToCatchUp } from '../domain/session'
 import { hapticSuccess, hapticTap } from '../platform/haptics'
 import { useApp } from '../store/context'
 import { useRest } from '../store/RestProvider'
-import { colors, spacing } from '../theme'
+import { spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { CheckIcon } from './icons'
 import { PlateBreakdown } from './PlateBreakdown'
 import { RestTimerBar } from './RestTimerBar'
@@ -21,6 +22,8 @@ import { RepStepper } from './ui/Steppers'
 export function BarPanel() {
   const { data, dispatch } = useApp()
   const { rest, startRest, dismissRest } = useRest()
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const session = data.activeSession
   if (!session) return null
 
@@ -141,6 +144,7 @@ interface RepLogProps {
 /** Compact rep entry for the pinned card: every set records its actual reps. */
 function RepLog({ defaultReps, onLog }: RepLogProps) {
   const [reps, setReps] = useState(defaultReps)
+  const styles = useStyles(createStyles)
 
   return (
     <>
@@ -158,7 +162,7 @@ function RepLog({ defaultReps, onLog }: RepLogProps) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   wrap: {
     paddingHorizontal: spacing.lg,
     paddingTop: 2,
@@ -178,8 +182,5 @@ const styles = StyleSheet.create({
   logButton: {
     minWidth: 64,
     minHeight: 38,
-  },
-  hidden: {
-    display: 'none',
   },
 })

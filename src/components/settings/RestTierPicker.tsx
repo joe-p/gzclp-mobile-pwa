@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import { TIERS } from '../../domain/program'
 import { clampRestSeconds, MAX_REST_SECONDS, REST_STEP_SECONDS } from '../../domain/rest'
 import type { RestByTier, RestRange, Tier } from '../../domain/types'
 import { formatDuration } from '../../domain/units'
-import { colors, radius, spacing } from '../../theme'
+import { radius, spacing, useStyles } from '../../theme'
+import type { Colors } from '../../theme'
 import { AppText } from '../ui/AppText'
 
 const TIER_LABELS: Record<Tier, string> = {
@@ -28,6 +29,7 @@ function StepperButton({
   disabled: boolean
   onPress: () => void
 }) {
+  const styles = useStyles(createStyles)
   return (
     <Pressable
       accessibilityRole="button"
@@ -55,6 +57,7 @@ function DurationStepper({
   value: number
   onChange: (seconds: number) => void
 }) {
+  const styles = useStyles(createStyles)
   return (
     <View style={styles.rangeField}>
       <AppText variant="caption" tone="dim" style={styles.caption}>
@@ -82,6 +85,7 @@ function DurationStepper({
 }
 
 export function RestTierPicker({ value, onChange }: RestTierPickerProps) {
+  const styles = useStyles(createStyles)
   return (
     <View style={styles.list}>
       {TIERS.map((tier) => {
@@ -119,7 +123,7 @@ export function RestTierPicker({ value, onChange }: RestTierPickerProps) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   list: {
     gap: spacing.md,
   },
@@ -127,8 +131,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tierLabel: {
-    fontWeight: '700',
-    fontSize: 13.5,
+    fontWeight: '600',
+    fontSize: 14.5,
   },
   rangeRow: {
     flexDirection: 'row',
@@ -143,17 +147,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   caption: {
-    fontSize: 9.5,
-    letterSpacing: 0.8,
+    fontSize: 11.5,
   },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
     height: 38,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.sm,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
     overflow: 'hidden',
   },
   stepButton: {
@@ -164,13 +165,14 @@ const styles = StyleSheet.create({
   },
   stepGlyph: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '400',
     lineHeight: 20,
+    color: colors.accent,
   },
   duration: {
     flex: 1,
     textAlign: 'center',
-    fontWeight: '800',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   hint: {

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, TextInput, View } from 'react-native'
+import { Pressable, TextInput, View, StyleSheet } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { colors, radius } from '../../theme'
+import { hairline, radius, useStyles } from '../../theme'
+import type { Colors } from '../../theme'
 import { AppText } from './AppText'
 
 function clamp(value: number, min: number, max: number): number {
@@ -18,7 +19,6 @@ interface StepperButtonProps {
   disabled?: boolean
   onPress: () => void
   compact?: boolean
-  joined?: boolean
 }
 
 function StepperButton({
@@ -27,8 +27,9 @@ function StepperButton({
   disabled,
   onPress,
   compact,
-  joined = false,
 }: StepperButtonProps) {
+  const styles = useStyles(createStyles)
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,7 +40,6 @@ function StepperButton({
       style={({ pressed }) => [
         styles.stepButton,
         compact && styles.stepButtonCompact,
-        joined && styles.joinedButton,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -72,6 +72,7 @@ export function RepStepper({
   style,
 }: RepStepperProps) {
   const [draft, setDraft] = useState<string | null>(null)
+  const styles = useStyles(createStyles)
   const shown = draft ?? String(value)
 
   const commit = (text: string) => {
@@ -87,14 +88,20 @@ export function RepStepper({
   }
 
   return (
-    <View style={[styles.stepper, compact && styles.stepperCompact, disabled && styles.disabled, style]}>
+    <View
+      style={[
+        styles.stepper,
+        compact && styles.stepperCompact,
+        disabled && styles.disabled,
+        style,
+      ]}
+    >
       <StepperButton
         label="−"
         accessibilityLabel={`Decrease ${accessibilityLabel.toLowerCase()}`}
         disabled={disabled || value <= min}
         onPress={() => bump(-1)}
         compact={compact}
-        joined
       />
       <TextInput
         accessibilityLabel={accessibilityLabel}
@@ -108,7 +115,11 @@ export function RepStepper({
           if (next !== '') onChange(clamp(Number(next), min, max))
         }}
         onBlur={() => commit(shown)}
-        style={[styles.repInput, compact && styles.repInputCompact, disabled && styles.disabledText]}
+        style={[
+          styles.repInput,
+          compact && styles.repInputCompact,
+          disabled && styles.disabledText,
+        ]}
       />
       <StepperButton
         label="+"
@@ -116,7 +127,6 @@ export function RepStepper({
         disabled={disabled || value >= max}
         onPress={() => bump(1)}
         compact={compact}
-        joined
       />
     </View>
   )
@@ -143,6 +153,7 @@ export function WeightInput({
   style,
 }: WeightInputProps) {
   const [draft, setDraft] = useState<string | null>(null)
+  const styles = useStyles(createStyles)
   const shown = draft ?? String(value)
 
   const sanitize = (next: number) => Math.max(min, Math.round(next / step) * step)
@@ -180,7 +191,7 @@ export function WeightInput({
           onSubmitEditing={() => commit(shown)}
           style={[styles.weightInput, compact && styles.weightInputCompact]}
         />
-        <AppText variant="tiny" tone="dim" style={styles.unit}>
+        <AppText variant="tiny" tone="muted" style={styles.unit}>
           lb
         </AppText>
       </View>
@@ -203,6 +214,8 @@ export interface PairStepperProps {
 
 /** Plate pair count. */
 export function PairStepper({ value, onChange, max, label }: PairStepperProps) {
+  const styles = useStyles(createStyles)
+
   return (
     <View style={styles.pairStepper}>
       <StepperButton
@@ -224,104 +237,101 @@ export function PairStepper({ value, onChange, max, label }: PairStepperProps) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     height: 46,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.md,
-    backgroundColor: colors.surface3,
-    overflow: 'hidden',
+    backgroundColor: colors.surface2,
+    overflow: 'hidden' as const,
     flexShrink: 0,
   },
   stepperCompact: {
     height: 38,
   },
   stepButton: {
-    width: 44,
+    width: 46,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   stepButtonCompact: {
-    width: 32,
+    width: 34,
     height: 36,
-  },
-  joinedButton: {
-    backgroundColor: 'transparent',
   },
   stepGlyph: {
     fontSize: 21,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: '400' as const,
+    color: colors.accent,
   },
   repInput: {
-    width: 46,
-    height: 44,
+    width: 48,
+    height: 34,
     padding: 0,
+    borderLeftWidth: hairline,
+    borderRightWidth: hairline,
+    borderColor: colors.line,
     color: colors.text,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    textAlign: 'center' as const,
+    fontSize: 17,
+    fontWeight: '600' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   repInputCompact: {
-    width: 38,
-    height: 36,
+    width: 40,
+    height: 30,
     fontSize: 15,
   },
   weightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 4,
   },
   weightField: {
     height: 40,
-    minWidth: 74,
+    minWidth: 80,
     paddingHorizontal: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface2,
   },
   weightFieldCompact: {
     height: 36,
-    minWidth: 58,
+    minWidth: 62,
     flex: 1,
     paddingHorizontal: 6,
   },
   weightInput: {
-    width: 44,
+    width: 48,
     padding: 0,
     color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    fontSize: 17,
+    fontWeight: '600' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   weightInputCompact: {
-    width: '100%',
-    fontSize: 14.5,
+    width: '100%' as const,
+    fontSize: 15,
     flex: 1,
   },
   unit: {
-    fontWeight: '700',
+    fontWeight: '500' as const,
   },
   pairStepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 4,
   },
   pairCount: {
     minWidth: 26,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
   pressed: {
-    opacity: 0.6,
+    backgroundColor: colors.surface3,
   },
   disabled: {
     opacity: 0.35,

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { e1rmForStage, weightFor1rm } from '../domain/onerm'
 import { resolveLift, schemeLabel, stageSpec, trackKey } from '../domain/program'
 import { levelForLift } from '../domain/standards'
@@ -6,7 +6,8 @@ import type { ProgramDay } from '../domain/types'
 import { formatWeight, roundUpToIncrement } from '../domain/units'
 import { warmupSets } from '../domain/warmup'
 import { useApp } from '../store/context'
-import { colors, radius } from '../theme'
+import { radius, useStyles } from '../theme'
+import type { Colors } from '../theme'
 import { LevelBadge } from './StrengthStandards'
 import { PlateChips } from './PlateChips'
 import { AppText } from './ui/AppText'
@@ -18,6 +19,7 @@ import { TierDot } from './ui/TierDot'
  */
 export function DayPreview({ day }: { day: ProgramDay }) {
   const { data } = useApp()
+  const styles = useStyles(createStyles)
 
   return (
     <View style={styles.list}>
@@ -118,7 +120,7 @@ export function DayPreview({ day }: { day: ProgramDay }) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   list: {
     gap: 0,
   },
@@ -149,12 +151,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   scheme: {
-    fontWeight: '700',
+    fontWeight: '500',
     fontSize: 11.5,
     lineHeight: 16,
   },
   name: {
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 14.5,
     lineHeight: 19,
     flexShrink: 1,
@@ -164,18 +166,18 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   at: {
-    fontWeight: '800',
+    fontWeight: '600',
     marginRight: 3,
   },
   weight: {
-    fontWeight: '800',
+    fontWeight: '600',
     fontSize: 13.5,
     lineHeight: 18,
     fontVariant: ['tabular-nums'],
   },
   unit: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   warmups: {
     flexDirection: 'row',
@@ -185,8 +187,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   warmupLabel: {
-    fontSize: 9.5,
-    letterSpacing: 0.5,
+    fontSize: 11.5,
+    fontWeight: '500',
   },
   warmupList: {
     flexDirection: 'row',
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
   warmupText: {
     fontSize: 10,
     lineHeight: 13,
-    fontWeight: '700',
+    fontWeight: '500',
     color: colors.muted,
     fontVariant: ['tabular-nums'],
   },
@@ -219,7 +221,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
   },
   levelNow: {
-    fontWeight: '800',
+    fontWeight: '600',
     color: colors.text,
     fontSize: 10.5,
   },

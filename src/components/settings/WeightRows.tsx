@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import { e1rmForStage } from '../../domain/onerm'
 import { resolveLift, slotsForTier, stageSpec } from '../../domain/program'
 import type { LiftDefinition, LiftId, T3ByDay, Tier, TrackKey } from '../../domain/types'
 import { formatWeight, minWeightForTier } from '../../domain/units'
-import { colors, radius, spacing } from '../../theme'
+import { radius, spacing, useStyles, useTheme } from '../../theme'
+import type { Colors } from '../../theme'
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from '../icons'
 import { AppText } from '../ui/AppText'
 import { WeightInput } from '../ui/Steppers'
@@ -37,6 +38,8 @@ export function MoveButtons({
   canMoveDown: boolean
   onMove: (direction: -1 | 1) => void
 }) {
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   return (
     <View style={styles.moves}>
       <Pressable
@@ -87,6 +90,8 @@ export function WeightRow({
   canMoveDown = false,
   onChange,
 }: WeightRowProps) {
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const spec = stageSpec(tier, stage)
   const e1rm = showE1rm ? e1rmForStage(weight, tier, stage) : null
 
@@ -161,6 +166,7 @@ export function TrackWeightList({
   stageFor,
   showE1rm = false,
 }: TrackWeightListProps) {
+  const styles = useStyles(createStyles)
   return (
     <View style={styles.list}>
       {slotsForTier(tier, t3ByDay).map(({ liftId, key }) => (
@@ -179,7 +185,7 @@ export function TrackWeightList({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   list: {
     gap: spacing.md,
     marginTop: spacing.xs,
@@ -203,11 +209,11 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   name: {
-    fontWeight: '700',
-    lineHeight: 17,
+    fontWeight: '500',
+    lineHeight: 18,
   },
   e1rm: {
-    fontWeight: '700',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
@@ -219,14 +225,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   iconButton: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.sm,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   remove: {
     width: 30,

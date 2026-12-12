@@ -1,61 +1,61 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import { describeOutcome } from '../domain/progression'
 import { programDays, resolveLift, schemeLabel, stageSpec } from '../domain/program'
 import type { SessionRecord } from '../domain/types'
 import { formatDate, formatTime, formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { colors, radius, spacing } from '../theme'
+import { hairline, radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { ChevronIcon } from './icons'
 import { AppText } from './ui/AppText'
 import { Card } from './ui/Card'
+import { LargeTitle } from './ui/LargeTitle'
 import { Screen, Stack } from './ui/Screen'
+import { Section } from './ui/Section'
 import { TierDot } from './ui/TierDot'
 
 export function HistoryScreen() {
   const { data } = useApp()
   const [openId, setOpenId] = useState<string | null>(null)
+  const styles = useStyles(createStyles)
 
-  if (data.sessions.length === 0) {
+  const count = data.sessions.length
+  const header = (
+    <LargeTitle
+      title="History"
+      subtitle={count === 0 ? 'No workouts yet' : `${count} session${count === 1 ? '' : 's'} logged`}
+    />
+  )
+
+  if (count === 0) {
     return (
-      <Screen>
-        <Stack>
-          <AppText variant="screenTitle" style={styles.title}>
-            History
+      <Screen header={header}>
+        <Card style={styles.empty}>
+          <AppText style={styles.emptyTitle}>No workouts yet</AppText>
+          <AppText variant="small" tone="muted" center>
+            Finish your first session and it will land here with AMRAP reps, estimated 1RMs, and
+            the weight you earned for next time.
           </AppText>
-          <Card style={styles.empty}>
-            <AppText style={styles.emptyTitle}>No workouts yet</AppText>
-            <AppText variant="small" tone="muted" center>
-              Finish your first session and it will land here with AMRAP reps, estimated 1RMs, and
-              the weight you earned for next time.
-            </AppText>
-          </Card>
-        </Stack>
+        </Card>
       </Screen>
     )
   }
 
   return (
-    <Screen>
+    <Screen header={header}>
       <Stack>
-        <View>
-          <AppText variant="screenTitle" style={styles.title}>
-            History
-          </AppText>
-          <AppText variant="small" tone="muted" style={styles.count}>
-            {data.sessions.length} session{data.sessions.length === 1 ? '' : 's'} logged
-          </AppText>
-        </View>
-        <View style={styles.list}>
-          {data.sessions.map((session) => (
+        <Section>
+          {data.sessions.map((session, index) => (
             <HistoryItem
               key={session.id}
               session={session}
+              divider={index > 0}
               open={openId === session.id}
               onToggle={() => setOpenId(openId === session.id ? null : session.id)}
             />
           ))}
-        </View>
+        </Section>
       </Stack>
     </Screen>
   )
@@ -64,19 +64,23 @@ export function HistoryScreen() {
 function HistoryItem({
   session,
   open,
+  divider,
   onToggle,
 }: {
   session: SessionRecord
   open: boolean
+  divider: boolean
   onToggle: () => void
 }) {
   const { data } = useApp()
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const days = programDays(data.t3ByDay)
   const day = days.find((item) => item.id === session.dayId) ?? days[0]
   const successes = session.exercises.filter((exercise) => exercise.outcome?.success).length
 
   return (
-    <View style={[styles.item, open && styles.itemOpen]}>
+    <View style={divider && styles.divider}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -84,10 +88,12 @@ function HistoryItem({
         style={({ pressed }) => [styles.head, pressed && styles.pressed]}
       >
         <View style={styles.dayBox}>
-          <AppText style={styles.dayBoxText}>{day.label}</AppText>
+          <AppText variant="small" tone="accent" style={styles.dayBoxText}>
+            {day.label}
+          </AppText>
         </View>
         <View style={styles.main}>
-          <AppText variant="small" style={styles.focus}>
+          <AppText variant="body" numberOfLines={1} style={styles.focus}>
             {day.focus}
           </AppText>
           <AppText variant="tiny" tone="muted">
@@ -95,24 +101,27 @@ function HistoryItem({
           </AppText>
         </View>
         <AppText
-          variant="small"
+          variant="tiny"
           tone={successes === session.exercises.length ? 'ok' : 'muted'}
           style={styles.score}
         >
           {successes}/{session.exercises.length}
         </AppText>
-        <ChevronIcon open={open} size={18} color={colors.dim} />
+        <ChevronIcon open={open} size={16} color={colors.dim} />
       </Pressable>
 
       {open && (
         <View style={styles.body}>
-          {session.exercises.map((exercise) => {
+          {session.exercises.map((exercise, index) => {
             const lift = resolveLift(data.lifts, exercise.liftId)
             const spec = stageSpec(exercise.tier, exercise.stage)
             const description = exercise.outcome ? describeOutcome(exercise.outcome) : null
             const warmupsDone = exercise.warmups.filter((warmup) => warmup.completed).length
             return (
-              <View key={`${exercise.liftId}:${exercise.tier}`} style={styles.exercise}>
+              <View
+                key={`${exercise.liftId}:${exercise.tier}`}
+                style={[styles.exercise, index > 0 && styles.exerciseDivider]}
+              >
                 <View style={styles.exHead}>
                   <TierDot tier={exercise.tier} size="sm" />
                   <AppText variant="small" style={styles.exName}>
@@ -124,7 +133,7 @@ function HistoryItem({
                 </View>
 
                 <View style={styles.setChips}>
-                  {exercise.sets.map((set, index) => {
+                  {exercise.sets.map((set, setIndex) => {
                     const short = set.reps !== null && set.reps < set.target
                     const state = set.amrap
                       ? 'amrap'
@@ -135,15 +144,19 @@ function HistoryItem({
                           : 'ok'
                     return (
                       <View
-                        key={index}
-                        style={[styles.setChip, SET_CHIP_STATES[state]]}
+                        key={setIndex}
+                        style={[styles.setChip, { backgroundColor: CHIP_BG[state](colors) }]}
                         accessibilityLabel={
                           set.reps === null
-                            ? `Set ${index + 1}: not logged (${set.target}${set.amrap ? '+' : ''} reps)`
-                            : `Set ${index + 1}: ${set.reps} of ${set.target}${set.amrap ? '+' : ''} reps`
+                            ? `Set ${setIndex + 1}: not logged (${set.target}${set.amrap ? '+' : ''} reps)`
+                            : `Set ${setIndex + 1}: ${set.reps} of ${set.target}${set.amrap ? '+' : ''} reps`
                         }
                       >
-                        <AppText style={[styles.setChipText, SET_CHIP_TEXT[state]]}>
+                        <AppText
+                          variant="caption"
+                          tone={SET_CHIP_TONES[state]}
+                          style={styles.setChipText}
+                        >
                           {set.amrap
                             ? `AMRAP ${set.reps ?? '–'}`
                             : set.reps === null
@@ -161,9 +174,9 @@ function HistoryItem({
                       Warmups
                     </AppText>
                     <View style={styles.setChips}>
-                      {exercise.warmups.map((warmup, index) => (
+                      {exercise.warmups.map((warmup, warmupIndex) => (
                         <View
-                          key={index}
+                          key={warmupIndex}
                           style={[
                             styles.setChip,
                             styles.warmupChip,
@@ -174,10 +187,9 @@ function HistoryItem({
                           } — ${warmup.completed ? 'completed' : 'not logged'}`}
                         >
                           <AppText
-                            style={[
-                              styles.warmupChipText,
-                              warmup.completed && { color: colors.ok },
-                            ]}
+                            variant="caption"
+                            tone={warmup.completed ? 'ok' : 'muted'}
+                            style={styles.setChipText}
                           >
                             {formatWeight(warmup.weight)}
                           </AppText>
@@ -230,62 +242,55 @@ function HistoryItem({
   )
 }
 
-const SET_CHIP_STATES = {
-  none: {},
-  ok: { backgroundColor: colors.okSoft },
-  short: { backgroundColor: colors.shortSoft },
-  amrap: { backgroundColor: colors.accentSoft },
+const CHIP_BG = {
+  none: (colors: Colors) => colors.surface2,
+  ok: (colors: Colors) => colors.okSoft,
+  short: (colors: Colors) => colors.shortSoft,
+  amrap: (colors: Colors) => colors.accentSoft,
 } as const
 
-const SET_CHIP_TEXT = {
-  none: { color: colors.muted },
-  ok: { color: colors.ok },
-  short: { color: colors.short },
-  amrap: { color: colors.accent },
+const SET_CHIP_TONES = {
+  none: 'muted',
+  ok: 'ok',
+  short: 'short',
+  amrap: 'accent',
 } as const
 
-const styles = StyleSheet.create({
-  title: {
-    marginTop: spacing.sm,
-    marginHorizontal: 2,
+const createStyles = (colors: Colors) => StyleSheet.create({
+  empty: {
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+    alignItems: 'center' as const,
+    gap: spacing.sm,
   },
-  count: {
-    marginTop: 2,
+  emptyTitle: {
+    fontWeight: '600' as const,
   },
-  list: {
-    gap: 10,
-  },
-  item: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  itemOpen: {
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.surface2,
+  divider: {
+    borderTopWidth: hairline,
+    borderTopColor: colors.line,
   },
   head: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.md,
-    padding: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 60,
   },
   pressed: {
-    opacity: 0.75,
+    backgroundColor: colors.surface2,
   },
   dayBox: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface3,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
   },
   dayBoxText: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600' as const,
   },
   main: {
     flex: 1,
@@ -293,59 +298,56 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   focus: {
-    fontWeight: '700',
-    fontSize: 14,
+    fontWeight: '500' as const,
   },
   score: {
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    fontVariant: ['tabular-nums' as const],
   },
   body: {
     gap: spacing.md,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
   exercise: {
     gap: spacing.sm,
-    paddingTop: 0,
+  },
+  exerciseDivider: {
+    borderTopWidth: hairline,
+    borderTopColor: colors.line,
+    paddingTop: spacing.md,
   },
   exHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: spacing.sm,
   },
   exName: {
-    fontWeight: '700',
-    marginRight: 'auto',
+    fontWeight: '500' as const,
+    marginRight: 'auto' as const,
   },
   setChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 6,
   },
   setChip: {
-    minWidth: 34,
+    minWidth: 36,
     height: 28,
     paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface3,
+    borderRadius: radius.xs,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: colors.surface2,
   },
   setChipText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    fontVariant: ['tabular-nums' as const],
+    fontWeight: '500' as const,
   },
   warmups: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: spacing.sm,
   },
   warmupChip: {
@@ -356,30 +358,15 @@ const styles = StyleSheet.create({
   warmupChipOk: {
     backgroundColor: colors.okSoft,
   },
-  warmupChipText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: colors.muted,
-    fontVariant: ['tabular-nums'],
-  },
   foot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
     gap: spacing.sm,
   },
   outcome: {
     flexShrink: 1,
-    fontWeight: '700',
-  },
-  empty: {
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-  },
-  emptyTitle: {
-    fontWeight: '800',
-    marginBottom: 6,
+    fontWeight: '500' as const,
   },
 })

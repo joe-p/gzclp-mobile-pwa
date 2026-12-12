@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { programDays } from '../domain/program'
 import {
   finishesWarmupRamp,
@@ -11,16 +11,19 @@ import { confirmAction } from '../platform/confirm'
 import { hapticSuccess, hapticTap } from '../platform/haptics'
 import { useApp } from '../store/context'
 import { useRest } from '../store/RestProvider'
-import { spacing } from '../theme'
+import { spacing, useStyles } from '../theme'
+import type { Colors } from '../theme'
+import { BarPanel } from './BarPanel'
 import { ExerciseCard } from './ExerciseCard'
 import { AppText } from './ui/AppText'
 import { Button } from './ui/Button'
-import { DayBanner } from './ui/DayBanner'
+import { LargeTitle } from './ui/LargeTitle'
 import { Screen, Stack } from './ui/Screen'
 
 export function SessionScreen() {
   const { data, dispatch } = useApp()
   const { resting, startRest } = useRest()
+  const styles = useStyles(createStyles)
   const session = data.activeSession
   if (!session) return null
 
@@ -59,66 +62,84 @@ export function SessionScreen() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.content}>
-      <Stack>
-        <DayBanner
-          eyebrow="In progress"
-          title={`${day.label} · ${day.focus}`}
-          subtitle="Last set of every lift is AMRAP, and it makes up reps missed earlier. Leave 1–2 in the tank."
-        />
+    <View style={styles.wrap}>
+      <LargeTitle
+        eyebrow="In progress"
+        title={`${day.label} · ${day.focus}`}
+        subtitle={`${logged} of ${total} sets logged`}
+      />
+      <BarPanel />
 
-        {session.exercises.map((exercise, index) => (
-          <ExerciseCard
-            key={`${exercise.liftId}:${exercise.tier}`}
-            exercise={exercise}
-            lockedSetIndex={next?.exerciseIndex === index ? next.setIndex : null}
-            onLogSet={(setIndex, reps) => {
-              dispatch({ type: 'recordSet', exerciseIndex: index, setIndex, reps })
-              if (reps !== null) {
-                hapticTap()
-                startRest(exercise.tier)
-              }
-            }}
-            onToggleWarmup={(warmupIndex, completed) => {
-              dispatch({ type: 'recordWarmup', exerciseIndex: index, warmupIndex, completed })
-              if (
-                completed &&
-                exercise.sets.some((set) => !isSetLogged(set)) &&
-                finishesWarmupRamp(exercise.warmups, warmupIndex)
-              ) {
-                hapticSuccess()
-                startRest(exercise.tier)
-              }
-            }}
-          />
-        ))}
-
-        <View style={styles.actions}>
-          <Button
-            label={complete ? 'Finish workout' : 'Finish early'}
-            variant={complete ? 'primary' : 'ghost'}
-            block
-            disabled={logged === 0}
-            onPress={() => void finish()}
-          />
-          <Button
-            label="Discard workout"
-            variant="textDanger"
-            block
-            onPress={() => void discard()}
-          />
-          <AppText variant="tiny" tone="dim" center>
-            {logged} of {total} sets logged
+      <Screen contentContainerStyle={styles.content}>
+        <Stack>
+          <AppText variant="tiny" tone="muted" style={styles.note}>
+            Last set of every lift is AMRAP, and it makes up reps missed earlier. Leave 1–2 in the
+            tank.
           </AppText>
-        </View>
-      </Stack>
-    </Screen>
+
+          {session.exercises.map((exercise, index) => (
+            <ExerciseCard
+              key={`${exercise.liftId}:${exercise.tier}`}
+              exercise={exercise}
+              lockedSetIndex={next?.exerciseIndex === index ? next.setIndex : null}
+              onLogSet={(setIndex, reps) => {
+                dispatch({ type: 'recordSet', exerciseIndex: index, setIndex, reps })
+                if (reps !== null) {
+                  hapticTap()
+                  startRest(exercise.tier)
+                }
+              }}
+              onToggleWarmup={(warmupIndex, completed) => {
+                dispatch({
+                  type: 'recordWarmup',
+                  exerciseIndex: index,
+                  warmupIndex,
+                  completed,
+                })
+                if (
+                  completed &&
+                  exercise.sets.some((set) => !isSetLogged(set)) &&
+                  finishesWarmupRamp(exercise.warmups, warmupIndex)
+                ) {
+                  hapticSuccess()
+                  startRest(exercise.tier)
+                }
+              }}
+            />
+          ))}
+
+          <View style={styles.actions}>
+            <Button
+              label={complete ? 'Finish workout' : 'Finish early'}
+              variant={complete ? 'primary' : 'ghost'}
+              block
+              disabled={logged === 0}
+              onPress={() => void finish()}
+            />
+            <Button
+              label="Discard workout"
+              variant="textDanger"
+              block
+              onPress={() => void discard()}
+            />
+          </View>
+        </Stack>
+      </Screen>
+    </View>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
+  wrap: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
   content: {
     paddingTop: spacing.xs,
+  },
+  note: {
+    paddingHorizontal: spacing.xs,
+    lineHeight: 17,
   },
   actions: {
     gap: spacing.sm,

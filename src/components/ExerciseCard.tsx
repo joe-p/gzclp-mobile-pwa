@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View, StyleSheet } from 'react-native'
 import { applyProgression, describeOutcome, exerciseSucceeded } from '../domain/progression'
 import { resolveLift, schemeLabel, stageSpec, t3TargetLabel } from '../domain/program'
 import { isSetLogged, loggedReps, setHitTarget, stageRepsTarget } from '../domain/session'
 import type { ExerciseRecord } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { colors, radius, tierColor } from '../theme'
+import { radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { ExerciseEditSheet } from './ExerciseEditSheet'
-import { CheckIcon, EditIcon } from './icons'
+import { CheckIcon, ChevronRightIcon, XIcon } from './icons'
 import { AppText } from './ui/AppText'
 import { Card } from './ui/Card'
 import { TierDot } from './ui/TierDot'
@@ -28,10 +29,11 @@ export function ExerciseCard({
 }: ExerciseCardProps) {
   const { data } = useApp()
   const [editing, setEditing] = useState(false)
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const lift = resolveLift(data.lifts, exercise.liftId)
   const spec = stageSpec(exercise.tier, exercise.stage)
   const logged = exercise.sets.filter(isSetLogged).length
-  const warmupsDone = exercise.warmups.filter((warmup) => warmup.completed).length
   const firstOpen = exercise.sets.findIndex((set) => !isSetLogged(set))
   const complete = firstOpen === -1
   const passed = exerciseSucceeded(exercise)
@@ -49,16 +51,7 @@ export function ExerciseCard({
 
   return (
     <>
-      <Card
-        padded={false}
-        style={[
-          styles.card,
-          {
-            borderColor: colors.line,
-            borderLeftColor: tierColor(exercise.tier),
-          },
-        ]}
-      >
+      <Card padded={false}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Edit ${lift.name} log`}
@@ -68,77 +61,58 @@ export function ExerciseCard({
           <TierDot tier={exercise.tier} size="lg" />
           <View style={styles.title}>
             <View style={styles.headline}>
-              <AppText variant="tiny" tone="muted" style={styles.scheme}>
-                {schemeLabel(spec.sets, spec.reps)}
-              </AppText>
               <AppText numberOfLines={1} style={styles.name}>
                 {lift.name}
               </AppText>
               {exercise.weight > 0 && (
-                <View style={styles.weightWrap}>
-                  <AppText variant="tiny" tone="dim" style={styles.at}>
-                    @
-                  </AppText>
-                  <AppText style={styles.weight}>
-                    {formatWeight(exercise.weight)}
-                    <AppText variant="tiny" tone="muted" style={styles.unit}>
-                      {' '}
-                      lb
-                    </AppText>
-                  </AppText>
-                </View>
+                <AppText variant="tiny" tone="muted" style={styles.weight}>
+                  {formatWeight(exercise.weight)} lb
+                </AppText>
               )}
             </View>
-            <AppText variant="tiny" tone="dim" style={styles.sub}>
-              {isT3 ? 'accessory' : `stage ${exercise.stage + 1}/3`}
+            <AppText variant="tiny" tone="muted">
+              {schemeLabel(spec.sets, spec.reps)}
+              {isT3 ? ' · accessory' : ` · stage ${exercise.stage + 1}/3`}
             </AppText>
           </View>
-          <AppText
-            variant="tiny"
-            tone={complete ? (passed ? 'ok' : 'miss') : 'muted'}
-            style={styles.count}
-            accessibilityLabel={
-              complete
-                ? passed
-                  ? `All ${reps.target} reps hit`
-                  : `All sets logged, ${reps.target - reps.logged} reps short of ${reps.target}`
-                : `${logged} of ${exercise.sets.length} sets logged`
-            }
-          >
-            {complete ? (passed ? '✓' : '✗') : `${logged}/${exercise.sets.length}`}
-          </AppText>
-          <View style={styles.editIcon}>
-            <EditIcon size={16} color={colors.muted} />
+          <View style={styles.trailing}>
+            {complete ? (
+              passed ? (
+                <CheckIcon size={18} color={colors.ok} />
+              ) : (
+                <XIcon size={18} color={colors.miss} />
+              )
+            ) : (
+              <AppText variant="small" tone="muted" style={styles.count}>
+                {logged}/{exercise.sets.length}
+              </AppText>
+            )}
+            <ChevronRightIcon size={16} color={colors.dim} />
           </View>
         </Pressable>
 
         <View style={styles.body}>
           {exercise.warmups.length > 0 && (
             <View style={styles.progressRow}>
-              <AppText variant="label" style={styles.progressLabel}>
+              <AppText variant="tiny" tone="muted" style={styles.rowLabel}>
                 Warmups
-              </AppText>
-              <AppText variant="tiny" tone="dim" style={styles.progressCount}>
-                {warmupsDone}/{exercise.warmups.length}
               </AppText>
               <View style={styles.chips}>
                 {exercise.warmups.map((warmup, index) => (
                   <View
                     key={`${warmup.weight}-${warmup.reps}-${index}`}
                     style={[styles.chip, warmup.completed && styles.chipOk]}
+                    accessibilityLabel={`Warmup ${index + 1}: ${formatWeight(
+                      warmup.weight,
+                    )} lb × ${warmup.reps} reps${warmup.completed ? ' · done' : ''}`}
                   >
                     <AppText
-                      style={[
-                        styles.chipText,
-                        warmup.completed && styles.chipTextOk,
-                      ]}
-                      accessibilityLabel={`Warmup ${index + 1}: ${formatWeight(
-                        warmup.weight,
-                      )} lb × ${warmup.reps} reps${warmup.completed ? ' · done' : ''}`}
+                      variant="caption"
+                      tone={warmup.completed ? 'accent' : 'muted'}
+                      style={styles.chipText}
                     >
                       {formatWeight(warmup.weight)}×{warmup.reps}
                     </AppText>
-                    {warmup.completed && <CheckIcon size={11} color={colors.ok} />}
                   </View>
                 ))}
               </View>
@@ -146,11 +120,8 @@ export function ExerciseCard({
           )}
 
           <View style={styles.progressRow}>
-            <AppText variant="label" style={styles.progressLabel}>
+            <AppText variant="tiny" tone="muted" style={styles.rowLabel}>
               Sets
-            </AppText>
-            <AppText variant="tiny" tone="dim" style={styles.progressCount}>
-              {logged}/{exercise.sets.length}
             </AppText>
             <View style={styles.chips}>
               {exercise.sets.map((set, index) => {
@@ -166,19 +137,22 @@ export function ExerciseCard({
                             : ''
                           : ` (${set.target - set.reps} short)`
                       }`
+                const chip = CHIP_STATES[state](colors)
                 return (
                   <View
                     key={index}
-                    style={[styles.chip, styles.setChip, CHIP_STATES[state]]}
+                    style={[styles.chip, { backgroundColor: chip.background }]}
                     accessibilityLabel={`Set ${index + 1}: ${target} · ${result}`}
                   >
-                    <AppText style={[styles.chipText, CHIP_TEXT_STATES[state]]}>
+                    <AppText variant="caption" style={[styles.chipText, { color: chip.text }]}>
                       {index + 1}
                       {set.amrap ? '+' : ''}
                     </AppText>
                     {set.reps !== null && (
-                      <AppText style={[styles.setChipReps, CHIP_TEXT_STATES[state]]}>
-                        ·{set.reps}
+                      <AppText
+                        style={[styles.setChipReps, { color: chip.text }]}
+                      >
+                        {set.reps}
                       </AppText>
                     )}
                   </View>
@@ -188,13 +162,13 @@ export function ExerciseCard({
           </View>
 
           <View style={styles.progressRow}>
-            <AppText variant="label" style={styles.progressLabel}>
+            <AppText variant="tiny" tone="muted" style={styles.rowLabel}>
               Reps
             </AppText>
-            <AppText variant="tiny" tone="dim" style={styles.progressCount}>
+            <AppText variant="tiny" tone="muted" style={styles.repCount}>
               {reps.logged}/{reps.target}
             </AppText>
-            <AppText variant="caption" tone="dim" style={styles.progressNote}>
+            <AppText variant="tiny" tone="dim" style={styles.progressNote}>
               {complete
                 ? passed
                   ? isT3
@@ -210,11 +184,11 @@ export function ExerciseCard({
           </View>
 
           {preview && (
-            <View style={[styles.preview, PREVIEW_TONES[preview.tone]]}>
-              <AppText variant="caption" tone="muted" style={styles.previewLabel}>
+            <View style={[styles.preview, { backgroundColor: PREVIEW_BACKGROUND[preview.tone](colors) }]}>
+              <AppText variant="tiny" tone="muted" style={styles.previewLabel}>
                 Next time
               </AppText>
-              <AppText variant="small" style={[styles.previewValue, PREVIEW_TEXT[preview.tone]]}>
+              <AppText variant="small" tone={preview.tone} style={styles.previewValue}>
                 {preview.title}
               </AppText>
               <AppText variant="tiny" tone="muted" style={styles.previewDetail}>
@@ -239,52 +213,28 @@ export function ExerciseCard({
 }
 
 const CHIP_STATES = {
-  open: {},
-  ok: { backgroundColor: colors.okSoft, borderColor: 'rgba(94,224,138,0.24)' },
-  short: { backgroundColor: colors.shortSoft, borderColor: 'rgba(255,200,97,0.24)' },
+  open: (colors: Colors) => ({ background: colors.surface2, text: colors.muted }),
+  ok: (colors: Colors) => ({ background: colors.okSoft, text: colors.ok }),
+  short: (colors: Colors) => ({ background: colors.shortSoft, text: colors.short }),
 } as const
 
-const CHIP_TEXT_STATES = {
-  open: { color: colors.muted },
-  ok: { color: colors.ok },
-  short: { color: colors.short },
+const PREVIEW_BACKGROUND = {
+  ok: (colors: Colors) => colors.okSoft,
+  miss: (colors: Colors) => colors.missSoft,
+  muted: (colors: Colors) => colors.surface2,
 } as const
 
-const PREVIEW_TONES = {
-  ok: {
-    borderColor: 'rgba(94, 224, 138, 0.3)',
-    backgroundColor: colors.okSoft,
-  },
-  miss: {
-    borderColor: 'rgba(255, 128, 128, 0.3)',
-    backgroundColor: colors.missSoft,
-  },
-  muted: {
-    borderColor: colors.line,
-    backgroundColor: colors.surface3,
-  },
-} as const
-
-const PREVIEW_TEXT = {
-  ok: { color: colors.ok },
-  miss: { color: colors.miss },
-  muted: { color: colors.muted },
-} as const
-
-const styles = StyleSheet.create({
-  card: {
-    borderLeftWidth: 3,
-  },
+const createStyles = (colors: Colors) => StyleSheet.create({
   head: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    minHeight: 64,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   pressed: {
-    opacity: 0.8,
+    backgroundColor: colors.surface2,
   },
   title: {
     flex: 1,
@@ -292,150 +242,98 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   headline: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    flexWrap: 'wrap' as const,
     gap: 6,
   },
-  scheme: {
-    fontWeight: '700',
-    fontSize: 11,
-    lineHeight: 15,
-  },
   name: {
-    fontWeight: '800',
-    fontSize: 15,
-    lineHeight: 19,
+    fontWeight: '600' as const,
+    fontSize: 17,
+    lineHeight: 22,
     flexShrink: 1,
   },
-  weightWrap: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  at: {
-    fontWeight: '800',
-    marginRight: 3,
-  },
   weight: {
-    fontWeight: '800',
-    fontSize: 13.5,
-    lineHeight: 17,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ['tabular-nums' as const],
   },
-  unit: {
-    fontSize: 9.5,
-    fontWeight: '700',
-  },
-  sub: {
-    fontWeight: '600',
-    fontSize: 10.5,
-  },
-  count: {
-    minWidth: 30,
-    textAlign: 'right',
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  editIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface3,
-    alignItems: 'center',
-    justifyContent: 'center',
+  trailing: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
     flexShrink: 0,
   },
+  count: {
+    fontVariant: ['tabular-nums' as const],
+  },
   body: {
-    paddingHorizontal: 14,
-    paddingBottom: 12,
-    gap: 7,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
   },
   progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 4,
-    minHeight: 20,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
+    gap: spacing.sm,
   },
-  progressLabel: {
-    fontSize: 9,
-    letterSpacing: 0.8,
+  rowLabel: {
+    fontWeight: '500' as const,
   },
-  progressCount: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    fontSize: 10,
+  repCount: {
+    fontVariant: ['tabular-nums' as const],
+    fontWeight: '500' as const,
   },
   progressNote: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    marginLeft: 'auto' as const,
   },
   chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 4,
-    marginLeft: 'auto',
+    marginLeft: 'auto' as const,
   },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    minHeight: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    minHeight: 20,
     borderRadius: radius.xs,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
   },
   chipOk: {
-    borderColor: 'rgba(94, 224, 138, 0.24)',
-    backgroundColor: colors.okSoft,
+    backgroundColor: colors.accentSoft,
   },
   chipText: {
-    fontSize: 10,
-    lineHeight: 13,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    color: colors.muted,
-  },
-  chipTextOk: {
-    color: colors.ok,
-  },
-  setChip: {
-    minWidth: 24,
-    paddingHorizontal: 5,
+    fontWeight: '500' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   setChipReps: {
-    fontSize: 8.5,
-    lineHeight: 10,
-    fontWeight: '800',
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: '600' as const,
     opacity: 0.9,
   },
   preview: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-    gap: 2,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderWidth: 1,
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    flexWrap: 'wrap' as const,
+    gap: 4,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: radius.sm,
     marginTop: 2,
   },
   previewLabel: {
-    fontSize: 8.5,
-    letterSpacing: 0.8,
+    fontWeight: '500' as const,
   },
   previewValue: {
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    fontWeight: '600' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   previewDetail: {
-    fontWeight: '600',
+    fontWeight: '400' as const,
   },
 })

@@ -1,6 +1,8 @@
 import { Text } from 'react-native'
 import type { StyleProp, TextProps, TextStyle } from 'react-native'
-import { colors, type } from '../../theme'
+import { useTheme } from '../../theme'
+import type { Colors } from '../../theme'
+import { type } from '../../theme'
 
 export type TextVariant =
   | 'body'
@@ -9,6 +11,7 @@ export type TextVariant =
   | 'eyebrow'
   | 'title'
   | 'screenTitle'
+  | 'largeTitle'
   | 'cardTitle'
   | 'label'
   | 'number'
@@ -23,27 +26,42 @@ export type TextTone =
   | 'ok'
   | 'miss'
   | 'short'
+  | 'inverse'
   | 't1'
   | 't2'
   | 't3'
 
-const TONES: Record<TextTone, string> = {
-  default: colors.text,
-  muted: colors.muted,
-  dim: colors.dim,
-  accent: colors.accent,
-  ok: colors.ok,
-  miss: colors.miss,
-  short: colors.short,
-  t1: colors.t1,
-  t2: colors.t2,
-  t3: colors.t3,
+function toneColor(tone: TextTone, colors: Colors): string {
+  switch (tone) {
+    case 'muted':
+      return colors.muted
+    case 'dim':
+      return colors.dim
+    case 'accent':
+      return colors.accent
+    case 'ok':
+      return colors.ok
+    case 'miss':
+      return colors.miss
+    case 'short':
+      return colors.short
+    case 'inverse':
+      return colors.accentInk
+    case 't1':
+      return colors.t1
+    case 't2':
+      return colors.t2
+    case 't3':
+      return colors.t3
+    default:
+      return colors.text
+  }
 }
 
 const DEFAULT_TONES: Partial<Record<TextVariant, TextTone>> = {
-  eyebrow: 'accent',
+  eyebrow: 'muted',
   label: 'muted',
-  caption: 'dim',
+  caption: 'muted',
   tiny: 'muted',
 }
 
@@ -61,12 +79,14 @@ export function AppText({
   style,
   ...rest
 }: AppTextProps) {
+  const { colors } = useTheme()
   const resolvedTone = tone ?? DEFAULT_TONES[variant] ?? 'default'
+
   return (
     <Text
       style={[
         type[variant],
-        { color: TONES[resolvedTone] },
+        { color: toneColor(resolvedTone, colors) },
         center && { textAlign: 'center' },
         style,
       ]}

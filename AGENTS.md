@@ -188,6 +188,9 @@ await browser.close()
 
 - **Reset state:** `localStorage.clear()` then `page.reload()`. The app starts on
   `/onboarding` because `setupComplete` is false.
+- **Appearance:** the app follows the OS by default and adapts to light/dark, so screenshot both.
+  `await page.emulateMedia({ colorScheme: 'dark' })` re-renders immediately; Settings →
+  Appearance can override the OS with System / Light / Dark.
 - **Selectors:** RN Web maps `accessibilityLabel` to `aria-label`, so
   `getByLabel(...)` is usually more robust than layout selectors. Buttons and
   text are also queryable with `getByText(..., { exact: true })`.

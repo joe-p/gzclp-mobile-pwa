@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { computePlateLoad, isBarbellLift } from '../domain/plates'
 import type { LiftId } from '../domain/types'
 import { formatWeight } from '../domain/units'
 import { useApp } from '../store/context'
-import { colors, plateVisual, radius, spacing } from '../theme'
+import { plateVisual, radius, spacing, useStyles } from '../theme'
+import type { Colors } from '../theme'
 import { AppText } from './ui/AppText'
 
 interface PlateBreakdownProps {
@@ -28,27 +29,27 @@ export function PlateBreakdown({
   actions,
 }: PlateBreakdownProps) {
   const { data } = useApp()
+  const styles = useStyles(createStyles)
 
-  const context =
-    (liftName || repsLabel || setLabel) && (
-      <View style={styles.context}>
-        {liftName && (
-          <AppText variant="small" style={styles.contextLift} numberOfLines={1}>
-            {liftName}
-          </AppText>
-        )}
-        {repsLabel && (
-          <AppText variant="tiny" tone="muted" style={styles.contextMeta}>
-            {repsLabel}
-          </AppText>
-        )}
-        {setLabel && (
-          <AppText variant="tiny" tone="dim" style={styles.contextMeta}>
-            {setLabel}
-          </AppText>
-        )}
-      </View>
-    )
+  const context = (liftName || repsLabel || setLabel) && (
+    <View style={styles.context}>
+      {liftName && (
+        <AppText variant="small" style={styles.contextLift} numberOfLines={1}>
+          {liftName}
+        </AppText>
+      )}
+      {repsLabel && (
+        <AppText variant="tiny" tone="muted" style={styles.contextMeta}>
+          {repsLabel}
+        </AppText>
+      )}
+      {setLabel && (
+        <AppText variant="tiny" tone="dim" style={styles.contextMeta}>
+          {setLabel}
+        </AppText>
+      )}
+    </View>
+  )
 
   const nextRow = (context || actions) && (
     <View style={styles.nextRow}>
@@ -77,12 +78,12 @@ export function PlateBreakdown({
   return (
     <View style={[styles.load, !load.exact && styles.short]}>
       <View style={styles.head}>
-        <AppText variant="caption" tone="muted" style={styles.title}>
+        <AppText variant="eyebrow" tone="muted">
           Up next
         </AppText>
         <AppText variant="number" style={styles.total}>
           {formatWeight(displayWeight)}{' '}
-          <AppText variant="tiny" tone="muted">
+          <AppText variant="small" tone="muted">
             lb
           </AppText>
         </AppText>
@@ -131,7 +132,7 @@ export function PlateBreakdown({
       )}
 
       {!load.exact && !load.belowBar && (
-        <AppText variant="tiny" style={styles.warn}>
+        <AppText variant="tiny" tone="short" style={styles.warn}>
           Short {formatWeight(load.shortPerSide * 2)} lb — closest load is{' '}
           {formatWeight(load.loadedWeight)} lb.
         </AppText>
@@ -140,66 +141,61 @@ export function PlateBreakdown({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   load: {
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: 'rgba(255,255,255,0.025)',
+    backgroundColor: colors.surface,
   },
   short: {
-    borderColor: 'rgba(255, 196, 107, 0.32)',
+    borderWidth: 1,
+    borderColor: colors.short,
   },
   head: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    justifyContent: 'space-between' as const,
     gap: spacing.sm,
   },
   title: {
-    fontSize: 9.5,
-    letterSpacing: 1,
+    fontSize: 13,
   },
   total: {
-    fontSize: 19,
-    lineHeight: 22,
+    fontSize: 20,
+    lineHeight: 24,
   },
   nextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: spacing.sm,
     marginTop: 6,
   },
   context: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'baseline' as const,
+    flexWrap: 'wrap' as const,
     gap: 7,
     flex: 1,
     minWidth: 120,
   },
   contextLift: {
-    fontWeight: '800',
-    fontSize: 13.5,
-    lineHeight: 18,
+    fontWeight: '600' as const,
   },
   contextMeta: {
-    fontWeight: '700',
-    fontSize: 10.5,
+    fontWeight: '500' as const,
   },
   actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.sm,
-    marginLeft: 'auto',
+    marginLeft: 'auto' as const,
   },
   stack: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: 'row' as const,
+    alignItems: 'flex-end' as const,
     gap: 5,
     minHeight: 46,
     marginTop: 10,
@@ -207,31 +203,30 @@ const styles = StyleSheet.create({
   },
   plate: {
     width: 34,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 5,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
     shadowColor: '#000',
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.15,
     shadowRadius: 1,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: { width: 0, height: 2 },
   },
   plateText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    fontVariant: ['tabular-nums'],
+    fontSize: 10,
+    fontWeight: '600' as const,
+    fontVariant: ['tabular-nums' as const],
   },
   detail: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   strong: {
-    fontWeight: '800',
+    fontWeight: '600' as const,
     color: colors.text,
   },
   warn: {
     marginTop: 6,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#ffc46b',
+    fontSize: 12,
+    fontWeight: '600' as const,
   },
 })

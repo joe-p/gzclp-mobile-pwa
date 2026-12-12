@@ -1,35 +1,11 @@
-import { Platform } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
-import type { Tier } from '../domain/types'
+import type { ThemePreference, Tier } from '../domain/types'
+import type { Colors } from './colors'
 
-export const colors = {
-  bg: '#0a0c10',
-  surface: '#12151b',
-  surface2: '#181c24',
-  surface3: '#20252f',
-  line: '#262c37',
-  lineStrong: '#364050',
-  text: '#f1f4f9',
-  muted: '#98a3b3',
-  dim: '#6a7484',
-  accent: '#c9f75c',
-  accentInk: '#11170a',
-  ok: '#5ee08a',
-  okSoft: 'rgba(94, 224, 138, 0.12)',
-  miss: '#ff8080',
-  missSoft: 'rgba(255, 128, 128, 0.12)',
-  short: '#ffc861',
-  shortSoft: 'rgba(255, 200, 97, 0.1)',
-  t1: '#c9f75c',
-  t2: '#74c4ff',
-  t3: '#c3a1ff',
-  t1Soft: 'rgba(201, 247, 92, 0.14)',
-  t2Soft: 'rgba(116, 196, 255, 0.14)',
-  t3Soft: 'rgba(195, 161, 255, 0.14)',
-  accentSoft: 'rgba(201, 247, 92, 0.12)',
-  backdrop: 'rgba(4, 6, 9, 0.72)',
-  navBackdrop: 'rgba(10, 12, 16, 0.94)',
-} as const
+export type { ThemePreference }
+export { NOTIFICATION_ACCENT, darkColors, lightColors, paletteFor } from './colors'
+export type { ColorScheme, Colors } from './colors'
 
 export const spacing = {
   xxs: 2,
@@ -42,89 +18,121 @@ export const spacing = {
 } as const
 
 export const radius = {
-  xs: 6,
-  sm: 10,
-  md: 12,
-  lg: 14,
-  xl: 18,
-  sheet: 26,
+  xs: 5,
+  sm: 8,
+  md: 10,
+  lg: 12,
+  xl: 14,
+  sheet: 16,
   pill: 999,
 } as const
 
-export const font = Platform.select({
-  ios: 'System',
-  android: 'sans-serif',
-  default: 'System',
-}) as string
-
-export const shadows = {
-  card: {
-    shadowColor: '#000',
-    shadowOpacity: 0.28,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 6,
-  } satisfies ViewStyle,
-  sheet: {
-    shadowColor: '#000',
-    shadowOpacity: 0.5,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: -10 },
-    elevation: 24,
-  } satisfies ViewStyle,
-  accent: {
-    shadowColor: colors.accent,
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
-  } satisfies ViewStyle,
-}
-
-export const maxContentWidth = 540
+export const hairline = StyleSheet.hairlineWidth
+export const maxContentWidth = 640
 
 export const type = {
-  body: { fontSize: 16, lineHeight: 23, fontWeight: '500' },
-  small: { fontSize: 13, lineHeight: 19, fontWeight: '500' },
-  tiny: { fontSize: 11.5, lineHeight: 16, fontWeight: '500' },
+  largeTitle: {
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: '700',
+    letterSpacing: 0.37,
+  },
+  title: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700',
+    letterSpacing: 0.36,
+  },
+  screenTitle: {
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: '700',
+    letterSpacing: 0.37,
+  },
+  cardTitle: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
+    letterSpacing: -0.24,
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '400',
+  },
+  small: {
+    fontSize: 14.5,
+    lineHeight: 19,
+    fontWeight: '400',
+  },
+  tiny: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '400',
+  },
+  caption: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontWeight: '500',
+    letterSpacing: 0.06,
+  },
   eyebrow: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '800',
-    letterSpacing: 1.3,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '600',
+    letterSpacing: -0.08,
     textTransform: 'uppercase',
   },
-  title: { fontSize: 24, lineHeight: 29, fontWeight: '800', letterSpacing: -0.4 },
-  screenTitle: { fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.3 },
-  cardTitle: { fontSize: 15.5, lineHeight: 20, fontWeight: '800' },
   label: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '800',
-    letterSpacing: 0.9,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '600',
+    letterSpacing: -0.08,
     textTransform: 'uppercase',
   },
   number: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '800',
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
-  button: { fontSize: 15, lineHeight: 20, fontWeight: '800' },
-  caption: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+  button: {
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
+    letterSpacing: -0.24,
   },
 } satisfies Record<string, TextStyle>
 
-export function tierColor(tier: Tier): string {
+/** Softer, plainer elevation than the previous neon-glow treatment. */
+export const shadows = {
+  card: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: '#000',
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+    },
+    android: { elevation: 1 },
+    default: {},
+  }),
+  sheet: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: '#000',
+      shadowOpacity: 0.18,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: -8 },
+    },
+    android: { elevation: 16 },
+    default: {},
+  }),
+} as const
+
+export function tierColor(tier: Tier, colors: Colors): string {
   return tier === 'T1' ? colors.t1 : tier === 'T2' ? colors.t2 : colors.t3
 }
 
-export function tierSoftColor(tier: Tier): string {
+export function tierSoftColor(tier: Tier, colors: Colors): string {
   return tier === 'T1' ? colors.t1Soft : tier === 'T2' ? colors.t2Soft : colors.t3Soft
 }
 
@@ -134,20 +142,21 @@ export interface PlateVisual {
   color: string
 }
 
+/** Physical plate colors stay constant; they describe the iron, not the theme. */
 const PLATE_VISUALS: Record<string, PlateVisual> = {
-  '45': { background: '#1f5fbf', height: 46, color: '#ffffff' },
-  '35': { background: '#f2c200', height: 40, color: '#0b0e12' },
-  '25': { background: '#1f8a4c', height: 34, color: '#ffffff' },
-  '10': { background: '#eef1f5', height: 26, color: '#0b0e12' },
-  '5': { background: '#cfd6e2', height: 19, color: '#0b0e12' },
-  '2.5': { background: '#11151c', height: 15, color: '#ffffff' },
-  '1.25': { background: '#eef1f5', height: 13, color: '#0b0e12' },
+  '45': { background: '#2C62B8', height: 46, color: '#ffffff' },
+  '35': { background: '#E0B400', height: 40, color: '#1C1C1E' },
+  '25': { background: '#2E8B57', height: 34, color: '#ffffff' },
+  '10': { background: '#E9EBEF', height: 26, color: '#1C1C1E' },
+  '5': { background: '#C7CDD6', height: 19, color: '#1C1C1E' },
+  '2.5': { background: '#303036', height: 15, color: '#ffffff' },
+  '1.25': { background: '#E9EBEF', height: 13, color: '#1C1C1E' },
 }
 
 const FALLBACK_PLATE: PlateVisual = {
-  background: '#9aa5b5',
+  background: '#8E8E93',
   height: 27,
-  color: '#0b0e12',
+  color: '#ffffff',
 }
 
 export function plateVisual(size: number): PlateVisual {
@@ -159,3 +168,11 @@ export function plateChipVisual(size: number): PlateVisual {
   const visual = plateVisual(size)
   return { ...visual, height: 20 }
 }
+
+export {
+  useColors,
+  useStyles,
+  useTheme,
+  ThemeProvider,
+} from './ThemeProvider'
+export type { ThemeContextValue } from './ThemeProvider'

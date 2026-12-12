@@ -345,6 +345,10 @@ export function migrate(raw: unknown): AppData | null {
 
   const rawSettings = isObject(raw.settings) ? raw.settings : {}
   const settings: Settings = {
+    theme:
+      rawSettings.theme === 'light' || rawSettings.theme === 'dark'
+        ? rawSettings.theme
+        : 'system',
     restByTier: readRestByTier(rawSettings),
     plates: readPlateInventory(rawSettings.plates),
     setupComplete: rawSettings.setupComplete === true,

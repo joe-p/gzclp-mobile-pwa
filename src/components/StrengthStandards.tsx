@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Linking, StyleSheet, TextInput, View } from 'react-native'
+import { Linking, TextInput, View, StyleSheet } from 'react-native'
 import { e1rmForStage } from '../domain/onerm'
 import { resolveLift, slotsForTier } from '../domain/program'
 import {
@@ -12,12 +12,15 @@ import {
 import type { AppData, LifterProfile, Sex } from '../domain/types'
 import { formatWeight, roundUpToIncrement } from '../domain/units'
 import { useApp } from '../store/context'
-import { colors, radius, spacing } from '../theme'
+import { radius, spacing, useStyles, useTheme } from '../theme'
+import type { Colors } from '../theme'
 import { AppText } from './ui/AppText'
-import { Card } from './ui/Card'
+import { Section } from './ui/Section'
 import { Chip } from './ui/Chip'
 
 export function LevelBadge({ level }: { level: StrengthLevel }) {
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const tone =
     level === 'Novice' || level === 'Intermediate'
       ? colors.t2
@@ -73,6 +76,8 @@ export interface StrengthProfileEditorProps {
  * briefly saves a clamped value. An incomplete form clears the profile.
  */
 export function StrengthProfileEditor({ value, onChange }: StrengthProfileEditorProps) {
+  const styles = useStyles(createStyles)
+  const { colors } = useTheme()
   const [form, setForm] = useState<ProfileForm>(() => toForm(value))
 
   const commit = (next: ProfileForm) => {
@@ -177,6 +182,7 @@ function nextLabel(next: LevelThreshold | null): string {
 }
 
 function LevelRows({ rows }: { rows: readonly LevelRow[] }) {
+  const styles = useStyles(createStyles)
   return (
     <View style={styles.levelList}>
       {rows.map(({ liftId, name, e1rm, level }) => (
@@ -203,15 +209,14 @@ function LevelRows({ rows }: { rows: readonly LevelRow[] }) {
 
 /** Settings card: opt into a profile, then see every main lift's level. */
 export function StrengthLevelsCard() {
+  const styles = useStyles(createStyles)
   const { data, dispatch } = useApp()
   const profile = data.settings.profile
   const rows = currentLevelRows(data, profile)
 
   return (
-    <Card>
-      <AppText variant="cardTitle" style={styles.cardTitle}>
-        Strength standards
-      </AppText>
+    <Section title="Strength standards">
+      <View style={styles.block}>
       <AppText variant="small" tone="muted" style={styles.cardBody}>
         Per-lift levels from{' '}
         <AppText
@@ -242,25 +247,23 @@ export function StrengthLevelsCard() {
           Add sex, bodyweight, and age to rate your lifts. Optional — training works without it.
         </AppText>
       )}
-    </Card>
+      </View>
+    </Section>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   badge: {
     paddingHorizontal: 9,
     paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface3,
+    backgroundColor: colors.surface2,
     alignSelf: 'flex-start',
   },
   badgeText: {
-    fontSize: 9.5,
-    lineHeight: 12,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
   },
   profileEditor: {
     gap: spacing.md,
@@ -282,30 +285,28 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   profileCaption: {
-    letterSpacing: 0.8,
+    fontWeight: '500',
   },
   profileInput: {
-    height: 40,
-    paddingHorizontal: 10,
+    height: 44,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.sm,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface2,
   },
   profileTextInput: {
     flex: 1,
     minWidth: 0,
     padding: 0,
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   profileUnit: {
-    fontWeight: '800',
+    fontWeight: '500',
     color: colors.muted,
   },
   levelList: {
@@ -316,9 +317,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
+    padding: 12,
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
   },
@@ -327,7 +326,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   levelName: {
-    fontWeight: '700',
+    fontWeight: '500',
   },
   levelMeta: {
     fontVariant: ['tabular-nums'],
@@ -338,19 +337,19 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   levelNext: {
-    fontSize: 9.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
-  cardTitle: {
-    marginBottom: 6,
+  block: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   cardBody: {
     marginBottom: spacing.md,
   },
   link: {
-    textDecorationLine: 'underline',
-    fontWeight: '700',
+    fontWeight: '500',
   },
   hint: {
     marginTop: 2,

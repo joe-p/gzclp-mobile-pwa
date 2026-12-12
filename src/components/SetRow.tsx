@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { setHitTarget } from '../domain/session'
 import type { SetRecord, Tier } from '../domain/types'
 import { confirmAction } from '../platform/confirm'
-import { colors, radius, spacing } from '../theme'
+import { radius, spacing, useStyles } from '../theme'
+import type { Colors } from '../theme'
 import { AppText } from './ui/AppText'
 import { Button } from './ui/Button'
 import { RepStepper } from './ui/Steppers'
@@ -42,6 +43,7 @@ export function SetRow({
   onLog,
 }: SetRowProps) {
   const [draft, setDraft] = useState<number | null>(null)
+  const styles = useStyles(createStyles)
   const logged = set.reps !== null
   const defaultReps = set.amrap ? Math.max(set.target, need) : set.target
   const reps = draft ?? set.reps ?? defaultReps
@@ -142,18 +144,13 @@ export function SetRow({
       </View>
 
       {catchUp > 0 && !logged && !locked && (
-        <AppText variant="tiny" style={styles.catchUp}>
+        <AppText variant="tiny" tone="short" style={styles.catchUp}>
           {catchUp} rep{catchUp === 1 ? '' : 's'} short so far — hit {need} to make {totals.target}
         </AppText>
       )}
 
       {logged && (
-        <View
-          style={[
-            styles.note,
-            hit ? styles.noteOk : set.amrap ? styles.noteMiss : styles.noteShort,
-          ]}
-        >
+        <View style={styles.note}>
           {set.amrap ? (
             <AppText variant="tiny" tone={passed ? 'ok' : 'muted'} style={styles.noteText}>
               Total {totals.logged}/{totals.target} reps · {amrapNote}
@@ -174,103 +171,97 @@ export function SetRow({
             </AppText>
           )}
           {set.amrap && e1rm !== null && (
-            <AppText variant="tiny" style={styles.e1rm}>
+            <AppText variant="tiny" tone="accent" style={styles.e1rm}>
               e1RM {e1rm} lb
             </AppText>
           )}
         </View>
       )}
+
     </View>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Colors) => StyleSheet.create({
   row: {
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
     gap: spacing.sm,
   },
   ok: {
-    borderColor: 'rgba(94, 224, 138, 0.24)',
+    backgroundColor: colors.okSoft,
   },
   short: {
-    borderColor: 'rgba(255, 200, 97, 0.24)',
+    backgroundColor: colors.shortSoft,
   },
   locked: {
-    opacity: 0.72,
+    opacity: 0.55,
   },
   line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    flexWrap: 'wrap' as const,
     gap: spacing.sm,
   },
   labelWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: 6,
   },
   label: {
-    fontWeight: '800',
+    fontWeight: '600' as const,
   },
   amrapBadge: {
     paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: 4,
+    borderRadius: radius.xs,
     backgroundColor: colors.accentSoft,
   },
   amrapText: {
-    fontSize: 8,
-    lineHeight: 10,
-    letterSpacing: 0.5,
+    fontSize: 9,
+    lineHeight: 12,
+    letterSpacing: 0.3,
   },
   target: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    marginLeft: 'auto',
+    fontWeight: '500' as const,
+    fontVariant: ['tabular-nums' as const],
+    marginLeft: 'auto' as const,
   },
   lock: {
-    fontWeight: '700',
+    fontWeight: '500' as const,
   },
   actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
     gap: spacing.sm,
-    flexWrap: 'wrap',
+    flexWrap: 'wrap' as const,
   },
   logButton: {
     flex: 1,
     minWidth: 74,
-    minHeight: 46,
+    minHeight: 42,
   },
   clearButton: {
-    minHeight: 40,
-    paddingHorizontal: 8,
+    minHeight: 38,
+    paddingHorizontal: 6,
   },
   catchUp: {
-    color: colors.short,
-    fontWeight: '700',
+    fontWeight: '500' as const,
   },
   note: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    flexWrap: 'wrap' as const,
     gap: 6,
   },
-  noteOk: {},
-  noteShort: {},
-  noteMiss: {},
   noteText: {
     flexShrink: 1,
-    fontWeight: '700',
+    fontWeight: '500' as const,
   },
   e1rm: {
-    color: colors.accent,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    fontWeight: '500' as const,
+    fontVariant: ['tabular-nums' as const],
   },
 })

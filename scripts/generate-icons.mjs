@@ -1,8 +1,8 @@
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const ACCENT = '#c9f75c'
-const BG = '#0a0c10'
+const ACCENT = '#0a84ff'
+const BG = '#1c1c1e'
 const WHITE = '#ffffff'
 
 // Barbell + upward arrow, drawn on a 512x512 canvas.
