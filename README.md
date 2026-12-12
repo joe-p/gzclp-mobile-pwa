@@ -133,7 +133,14 @@ A free Apple ID works (Xcode → Settings → Accounts); profiles expire after 7
 `expo run:ios --device` to re-sign. The iPhone needs Developer Mode enabled and the developer
 certificate trusted under Settings → General → VPN & Device Management. `/ios` and `/android` are
 gitignored — treat them as generated output and make persistent native changes through config
-plugins.
+plugins. Add `"ios": { "appleTeamId": "<TEAMID>" }` to `app.json` so automatic signing survives
+`prebuild --clean`.
+
+Personal (free) teams cannot sign the Push Notifications capability, so the `expo-notifications`
+plugin is configured with `"enableRemoteNotifications": false` in `app.json`. That skips the
+`aps-environment` entitlement; the app only schedules local rest-timer notifications and never asks
+for a push token. Set it back to `true` only when remote push is actually added (and a paid team is
+in use).
 
 `patches/expo-dev-launcher+58.1.1.patch` is applied on install by `patch-package` (see
 `postinstall`). It backports expo/expo#53668: expo-dev-launcher gates `axisBehavior` on
