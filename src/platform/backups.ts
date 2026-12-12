@@ -1,11 +1,14 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
-import { Platform } from 'react-native'
 import type { AppData } from '../domain/types'
 import { parseImportText, readImportUrl, serializeBackup } from '../store/storage'
 
-const DOCUMENT_TYPES = Platform.OS === 'ios' ? ['public.json'] : ['application/json']
+// MIME types, not UTIs: expo-document-picker converts each entry with `UTType(mimeType:)` on iOS,
+// so a UTI such as `public.json` resolves to nil, leaving the picker with an empty allow-list and
+// every file greyed out. `application/json` maps to `public.json`; `text/plain` keeps renamed or
+// `.txt` backups selectable. Contents are still validated by `parseImportText`.
+const DOCUMENT_TYPES = ['application/json', 'text/plain']
 
 function backupFilename(): string {
   return `gzclp-backup-${new Date().toISOString().slice(0, 10)}.json`
